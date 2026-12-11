@@ -1,166 +1,190 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Download, Eye, Plus, Shield, Trash2 } from 'lucide-react';
+import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
 
-function CreatePortfolio() {
-  const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    name: '',
-    role: '',
-    about: '',
-    github: '',
-    linkedin: '',
-    skills: '',
-    profileImage: '',
-  });
-
-  const [projects, setProjects] = useState([
-    {
-      title: '',
-      description: '',
-    },
-  ]);
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleProjectChange = (index, e) => {
-    const updatedProjects = [...projects];
-
-    updatedProjects[index][e.target.name] = e.target.value;
-
-    setProjects(updatedProjects);
-  };
-
-  const addProject = () => {
-    setProjects([
-      ...projects,
-      {
-        title: '',
-        description: '',
-      },
-    ]);
-  };
-
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-
-    if (file) {
-      const reader = new FileReader();
-
-      reader.onloadend = () => {
-        setFormData({
-          ...formData,
-          profileImage: reader.result,
-        });
-      };
-
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!formData.name || !formData.role || !formData.about) {
-      alert('Please fill all required fields');
-      return;
-    }
-
-    const finalData = {
-      ...formData,
-      projects,
-    };
-
-    localStorage.setItem('portfolioData', JSON.stringify(finalData));
-
-    navigate('/preview');
-  };
-
-  return (
-    <div className='form-container'>
-      <h1>Create Portfolio</h1>
-
-      <form onSubmit={handleSubmit}>
-        <input
-          type='text'
-          name='name'
-          placeholder='Name'
-          onChange={handleChange}
-        />
-
-        <input
-          type='text'
-          name='role'
-          placeholder='Role'
-          onChange={handleChange}
-        />
-
-        <textarea
-          name='about'
-          placeholder='About You'
-          onChange={handleChange}
-        />
-
-        <input
-          type='text'
-          name='github'
-          placeholder='GitHub URL'
-          onChange={handleChange}
-        />
-
-        <input
-          type='text'
-          name='linkedin'
-          placeholder='LinkedIn URL'
-          onChange={handleChange}
-        />
-        <div className='upload-box'>
-          <label>Upload Profile Image</label>
-
-          <input type='file' accept='image/*' onChange={handleImageUpload} />
-        </div>
-
-        <input
-          type='text'
-          name='skills'
-          placeholder='Enter your Skills'
-          onChange={handleChange}
-        />
-
-        <h2>Experience</h2>
-
-        {projects.map((project, index) => (
-          <div key={index} className='project-input-box'>
-            <input
-              type='text'
-              name='title'
-              placeholder='Title'
-              value={project.title}
-              onChange={(e) => handleProjectChange(index, e)}
-            />
-
-            <textarea
-              name='description'
-              placeholder='Project Description'
-              value={project.description}
-              onChange={(e) => handleProjectChange(index, e)}
-            />
-          </div>
-        ))}
-
-        <button type='button' onClick={addProject}>
-          + Add Project
-        </button>
-
-        <button type='submit'>Generate Portfolio</button>
-      </form>
-    </div>
-  );
+function Field({ label, value, onChange, placeholder, max, area = false, type = 'text', autoComplete }) {
+  const props = { value, onChange: event => onChange(event.target.value), placeholder, maxLength: max, autoComplete };
+  return <label className="field"><span>{label}</span>{area ? <textarea {...props} rows={4} /> : <input {...props} type={type} />}</label>;
 }
 
-export default CreatePortfolio;
+function Section({ number, title, subtitle, children }) {
+  return <section className="editor-section">
+    <div className="section-head"><span className="section-index" aria-hidden="true">{number}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div>
+    {children}
+  </section>;
+}
+
+const emptyEntry = {
+  projects: { title: '', description: '', link: '' },
+  experience: { title: '', company: '', dates: '', description: '' },
+};
+
+export default function CreatePortfolio({ data, update, reset, saved }) {
+  const [notice, setNotice] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [viewport, setViewport] = useState('wide');
+  const dialog = useRef(null);
+  const photoRead = useRef(0);
+  const latest = useRef(data);
+  const output = useMemo(() => renderPortfolio(data), [data]);
+  const ready = canExport(data);
+  const set = (field, value) => {
+    const next = { ...latest.current, [field]: value };
+    latest.current = next;
+    update(next);
+  };
+  const replace = (next) => { latest.current = next; update(next); };
+  const updateEntry = (group, index, key, value) => set(group, latest.current[group].map((item, i) => i === index ? { ...item, [key]: value } : item));
+  const removeEntry = (group, index) => set(group, latest.current[group].filter((_, i) => i !== index));
+  const addEntry = group => {
+    if (latest.current[group].length < MAX_ENTRIES) set(group, [...latest.current[group], { ...emptyEntry[group] }]);
+  };
+
+  function upload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const revision = ++photoRead.current;
+    setPhotoLoading(false);
+    if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_SIZE) {
+      setPhotoError('Choose a PNG, JPEG, or WebP photo smaller than 1 MB.');
+      return;
+    }
+    setPhotoError('');
+    setPhotoLoading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (revision !== photoRead.current) return;
+      setPhotoLoading(false);
+      const image = safePhoto(reader.result);
+      if (image) set('profileImage', image);
+      else setPhotoError('The photo could not be embedded. Try another file.');
+    };
+    reader.onerror = () => {
+      if (revision !== photoRead.current) return;
+      setPhotoLoading(false);
+      setPhotoError('The photo could not be read. Try another file.');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applySample() {
+    photoRead.current++;
+    setPhotoLoading(false);
+    setPhotoError('');
+    replace(cleanPortfolio(samplePortfolio));
+    setNotice('Sample loaded. Replace any field with your own details.');
+  }
+
+  function resetAll() {
+    photoRead.current++;
+    setPhotoLoading(false);
+    setPhotoError('');
+    latest.current = cleanPortfolio({});
+    reset();
+    setNotice('Draft cleared.');
+  }
+
+  const hasDraft = Boolean(data.name || data.role || data.about || data.profileImage || data.projects.length || data.experience.length || data.theme !== 'editorial' || data.location || data.email || data.github || data.linkedin || data.website || data.skills);
+
+  return <div className="shell builder">
+    <div className="builder-heading">
+      <div><p className="eyebrow">YOUR WORKSPACE</p><h1>Build your portfolio</h1><p className="lede">Add what you want to share. The preview updates as you go.</p></div>
+      <div className="actions">
+        <button className="button button-quiet" type="button" onClick={() => hasDraft ? dialog.current.showModal() : applySample()}>Load sample</button>
+        <a className="button button-secondary jump-preview" href="#live-portfolio"><Eye size={17} aria-hidden="true" /> Jump to preview</a>
+        <button className="button button-primary" type="button" disabled={!ready || photoLoading} onClick={() => { downloadPortfolio(data); setNotice('HTML download started. Open the file in any browser.'); }}><Download size={17} aria-hidden="true" /> Download HTML</button>
+      </div>
+    </div>
+
+    <div className="draft-note"><Shield size={17} aria-hidden="true" /><span>{saved === false ? 'Browser storage is unavailable. You can still download your portfolio before leaving.' : 'Your draft stays in this browser. Only include information you want people to see in the exported page.'}</span><button type="button" className="text-button" disabled={!hasDraft} onClick={() => dialog.current.showModal()}>Draft options</button></div>
+    <p className="sr-only" role="status">{notice}</p>
+    <dialog ref={dialog}>
+      <h2>Replace or clear this draft?</h2>
+      <p>Download your portfolio first if you want to keep the current version. These actions replace the draft in this browser.</p>
+      <form method="dialog" className="actions">
+        <button className="button button-quiet" autoFocus>Cancel</button>
+        <button className="button button-secondary" onClick={applySample}>Replace with sample</button>
+        <button className="button button-danger" onClick={resetAll}>Clear draft</button>
+      </form>
+    </dialog>
+
+    <div className="workspace-grid">
+      <div className="editor" aria-label="Portfolio details">
+        <Section number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
+          <div className="field-row">
+            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Alex Rivera" autoComplete="name" />
+            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Frontend Engineer" autoComplete="organization-title" />
+          </div>
+          <Field label="About" value={data.about} onChange={value => set('about', value)} max={1400} area placeholder="Tell visitors what you do and what you enjoy building." />
+          <Field label="Location" value={data.location} onChange={value => set('location', value)} max={80} placeholder="City, country" />
+          <div className="photo-row">
+            <label className="field"><span>Profile photo</span><input type="file" accept={IMAGE_TYPES.join(',')} onChange={upload} aria-describedby="photo-help" /></label>
+            {data.profileImage && <button type="button" className="button button-quiet" onClick={() => { photoRead.current++; setPhotoLoading(false); setPhotoError(''); set('profileImage', ''); }}>Remove photo</button>}
+          </div>
+          <p id="photo-help" className="field-help">Optional, up to 1 MB. PNG, JPEG, or WebP. Embedded in the downloaded file.</p>
+          {photoLoading && <p role="status" className="field-help">Reading your photo…</p>}
+          {photoError && <p role="alert" className="field-error">{photoError}</p>}
+        </Section>
+
+        <Section number="02" title="Skills & links" subtitle="Only non-empty sections show on your portfolio.">
+          <Field label="Skills" value={data.skills} onChange={value => set('skills', value)} max={800} placeholder="React, Accessibility, Figma" />
+          <p className="field-help">Separate skills with commas.</p>
+          <div className="field-row">
+            <Field label="Email" type="email" value={data.email} onChange={value => set('email', value)} max={120} placeholder="hello@example.com" autoComplete="email" />
+            <Field label="Website URL" value={data.website} onChange={value => set('website', value)} max={500} placeholder="https://example.com" />
+            <Field label="GitHub URL" value={data.github} onChange={value => set('github', value)} max={500} placeholder="https://github.com/your-name" />
+            <Field label="LinkedIn URL" value={data.linkedin} onChange={value => set('linkedin', value)} max={500} placeholder="https://www.linkedin.com/in/your-name" />
+          </div>
+          <p className="field-help">Only valid email and web links are included in the export.</p>
+        </Section>
+
+        <Section number="03" title="Projects" subtitle="Show what you built and why it mattered.">
+          {data.projects.map((item, index) => <fieldset className="entry" key={index}>
+            <legend>Project {index + 1}</legend>
+            <Field label={'Project ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('projects', index, 'title', value)} max={100} placeholder="Project name" />
+            <Field label={'Project ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('projects', index, 'description', value)} max={900} area placeholder="What problem did it solve? What did you contribute?" />
+            <Field label={'Project ' + (index + 1) + ' link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
+            <button className="text-button entry-remove" type="button" onClick={() => removeEntry('projects', index)}><Trash2 size={15} aria-hidden="true" /> Remove project {index + 1}</button>
+          </fieldset>)}
+          <button className="button button-secondary add-button" type="button" onClick={() => addEntry('projects')} disabled={data.projects.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add project</button>
+        </Section>
+
+        <Section number="04" title="Experience" subtitle="Include roles, internships, or volunteer work.">
+          {data.experience.map((item, index) => <fieldset className="entry" key={index}>
+            <legend>Role {index + 1}</legend>
+            <div className="field-row">
+              <Field label={'Role ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('experience', index, 'title', value)} max={100} placeholder="Frontend Engineer" />
+              <Field label={'Role ' + (index + 1) + ' organization'} value={item.company} onChange={value => updateEntry('experience', index, 'company', value)} max={100} placeholder="Organization name" />
+            </div>
+            <Field label={'Role ' + (index + 1) + ' dates'} value={item.dates} onChange={value => updateEntry('experience', index, 'dates', value)} max={70} placeholder="2022 – Present" />
+            <Field label={'Role ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('experience', index, 'description', value)} max={900} area placeholder="Share a contribution or achievement." />
+            <button className="text-button entry-remove" type="button" onClick={() => removeEntry('experience', index)}><Trash2 size={15} aria-hidden="true" /> Remove role {index + 1}</button>
+          </fieldset>)}
+          <button className="button button-secondary add-button" type="button" onClick={() => addEntry('experience')} disabled={data.experience.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add role</button>
+        </Section>
+      </div>
+
+      <aside id="live-portfolio" className="preview-pane" aria-labelledby="preview-title">
+        <div className="preview-head">
+          <div><p className="eyebrow">WHAT VISITORS WILL SEE</p><h2 id="preview-title">Live preview</h2></div>
+          <Link to="/preview" className="button button-quiet"><Eye size={16} aria-hidden="true" /> Full preview</Link>
+        </div>
+        <fieldset className="theme-options"><legend>Theme</legend><div className="theme-grid">
+          {Object.entries(THEMES).map(([key, theme]) => <label className="theme-option" key={key}>
+            <input className="sr-only" type="radio" name="theme" checked={data.theme === key} onChange={() => set('theme', key)} />
+            <span><i style={{ '--swatch': theme.accent, '--swatch-bg': theme.background }} aria-hidden="true" />{theme.label}</span>
+          </label>)}
+        </div></fieldset>
+        <div className="viewport-tools" role="group" aria-label="Preview size">
+          <button type="button" aria-pressed={viewport === 'wide'} onClick={() => setViewport('wide')}>Wide</button>
+          <button type="button" aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>Phone</button>
+        </div>
+        <div className={'live-frame ' + viewport}><iframe sandbox="" title="Your live portfolio preview" srcDoc={output} /></div>
+        <p className="field-help">{ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
+      </aside>
+    </div>
+  </div>;
+}
