@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { blankPortfolio, samplePortfolio, cleanPortfolio, safePhoto, publicUrl, contactUrl, renderPortfolio, canExport, getFilename } from '../src/portfolio.js';
+
+test('builds an independent document with no external assets', () => {
+  const html = renderPortfolio(samplePortfolio);
+  assert.match(html, /^<!doctype html>/);
+  for (const section of ['Alex Rivera', 'About', 'Skills', 'Selected projects', 'Experience']) assert.ok(html.includes(section));
+  assert.doesNotMatch(html, /<script|<link|https?:\/\//);
+  assert.match(html, /default-src 'none'/);
+});
+
+test('escapes untrusted text and uses only valid link and photo types', () => {
+  const html = renderPortfolio({ ...blankPortfolio, name: '<b>Hi & bye</b>', role: '"test"',
+    github: 'java' + 'script:invalid', linkedin: 'https://example.org?a=one&b=two',
+    email: 'a+b@example.org', profileImage: 'data:image/svg+xml;base64,YQ==',
+    projects: [{ title: 'Hi', description: '<b>plain text</b>' }]});
+  assert.match(html, /&lt;b&gt;Hi &amp; bye&lt;\/b&gt;/);
+  assert.match(html, /&lt;b&gt;plain text&lt;\/b&gt;/);
+  assert.match(html, /mailto:a%2Bb@example.org/);
+  assert.match(html, /a=one&amp;b=two/);
+  assert.doesNotMatch(html, /<b>|invalid|<img/);
+  assert.equal(safePhoto('data:image/webp;base64,YQ=='), 'data:image/webp;base64,YQ==');
+});
+
+test('normalizes safe links and rejects unsupported URLs', () => {
+  assert.equal(publicUrl('github.com/alex'), 'https://github.com/alex');
+  for (const url of ['//example.com/path', 'ftp://example.com', 'https://user@example.com', '#link', 'https://']) assert.equal(publicUrl(url), '');
+  assert.equal(contactUrl('alex@example.org?subject=test'), '');
+});
+
+test('handles blank and old drafts, validates export, and names files', () => {
+  assert.equal(cleanPortfolio(null).theme, 'editorial');
+  const draft = cleanPortfolio({ name: 'Renée', role: 'Engineer', projects: [{title:'Prototype'}], theme: 'missing' });
+  assert.deepEqual(draft.projects, [{title:'Prototype', description:'', link:''}]);
+  assert.deepEqual(draft.experience, []);
+  assert.equal(canExport(draft), true);
+  assert.equal(canExport(blankPortfolio), false);
+  assert.equal(getFilename(draft.name), 'renee-portfolio.html');
+  assert.equal(getFilename('தமிழ்'), 'my-portfolio.html');
+  assert.doesNotMatch(renderPortfolio(blankPortfolio), /Selected projects|<section/);
+});
