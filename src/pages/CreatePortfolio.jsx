@@ -75,7 +75,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     setPhotoLoading(false);
     setPhotoError('');
     replace(cleanPortfolio(samplePortfolio));
-    setNotice('Sample loaded. Replace any field with your own details.');
+    setNotice('Fictional sample loaded. Replace the example details with your own.');
   }
 
   function resetAll() {
