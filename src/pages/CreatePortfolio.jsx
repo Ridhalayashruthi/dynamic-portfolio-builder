@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ResumeImport from '../features/ResumeImport.jsx';
 import { applyResume } from '../resumeImport.js';
 import { Download, Eye, Plus, Shield, Trash2 } from 'lucide-react';
-import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
+import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
 
 function Field({ label, value, onChange, placeholder, max, area = false, type = 'text', autoComplete }) {
   const props = { value, onChange: event => onChange(event.target.value), placeholder, maxLength: max, autoComplete };
@@ -126,7 +126,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
             <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Alex Rivera" autoComplete="name" />
             <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Frontend Engineer" autoComplete="organization-title" />
           </div>
-          <Field label="About" value={data.about} onChange={value => set('about', value)} max={1400} area placeholder="Tell visitors what you do and what you enjoy building." />
+          <Field label="About" value={data.about} onChange={value => set('about', value)} max={PORTFOLIO_FIELD_LIMITS.about} area placeholder="Tell visitors what you do and what you enjoy building." />
           <Field label="Location" value={data.location} onChange={value => set('location', value)} max={80} placeholder="City, country" />
           <div className="photo-row">
             <label className="field"><span>Profile photo</span><input type="file" accept={IMAGE_TYPES.join(',')} onChange={upload} aria-describedby="photo-help" /></label>
@@ -138,7 +138,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
         </Section>
 
         <Section number="02" title="Skills & links" subtitle="Only non-empty sections show on your portfolio.">
-          <Field label="Skills" value={data.skills} onChange={value => set('skills', value)} max={800} placeholder="React, Accessibility, Figma" />
+          <Field label="Skills" value={data.skills} onChange={value => set('skills', value)} max={PORTFOLIO_FIELD_LIMITS.skills} placeholder="React, Accessibility, Figma" />
           <p className="field-help">Separate skills with commas.</p>
           <div className="field-row">
             <Field label="Email" type="email" value={data.email} onChange={value => set('email', value)} max={120} placeholder="hello@example.com" autoComplete="email" />
@@ -153,7 +153,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           {data.projects.map((item, index) => <fieldset className="entry" key={index}>
             <legend>Project {index + 1}</legend>
             <Field label={'Project ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('projects', index, 'title', value)} max={100} placeholder="Project name" />
-            <Field label={'Project ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('projects', index, 'description', value)} max={900} area placeholder="What problem did it solve? What did you contribute?" />
+            <Field label={'Project ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('projects', index, 'description', value)} max={PROJECT_DESCRIPTION_LIMIT} area placeholder="What problem did it solve? What did you contribute?" />
             <Field label={'Project ' + (index + 1) + ' link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
             <button className="text-button entry-remove" type="button" onClick={() => removeEntry('projects', index)}><Trash2 size={15} aria-hidden="true" /> Remove project {index + 1}</button>
           </fieldset>)}
@@ -168,7 +168,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
               <Field label={'Role ' + (index + 1) + ' organization'} value={item.company} onChange={value => updateEntry('experience', index, 'company', value)} max={100} placeholder="Organization name" />
             </div>
             <Field label={'Role ' + (index + 1) + ' dates'} value={item.dates} onChange={value => updateEntry('experience', index, 'dates', value)} max={70} placeholder="2022 – Present" />
-            <Field label={'Role ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('experience', index, 'description', value)} max={900} area placeholder="Share a contribution or achievement." />
+            <Field label={'Role ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('experience', index, 'description', value)} max={EXPERIENCE_DESCRIPTION_LIMIT} area placeholder="Share a contribution or achievement." />
             <button className="text-button entry-remove" type="button" onClick={() => removeEntry('experience', index)}><Trash2 size={15} aria-hidden="true" /> Remove role {index + 1}</button>
           </fieldset>)}
           <button className="button button-secondary add-button" type="button" onClick={() => addEntry('experience')} disabled={data.experience.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add role</button>

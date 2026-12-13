@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
-import { applyResume, parseResume, resumeFields } from '../resumeImport.js';
+import { applyResume, parseResumeReview, resumeFields } from '../resumeImport.js';
 import './ResumeImport.css';
 
 const supported = '.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
@@ -24,7 +24,8 @@ export default function ResumeImport({ data, onApply }) {
   const dialog = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [candidate, setCandidate] = useState(null);
+  const [review, setReview] = useState(null);
+  const candidate = review?.data;
   const fields = candidate ? resumeFields(candidate) : [];
   const empty = candidate ? applyResume(data, candidate).fields : [];
   const overlaps = fields.length > empty.length;
@@ -37,12 +38,12 @@ export default function ResumeImport({ data, onApply }) {
     setLoading(true);
     try {
       const { extractResumeText } = await import('../resumeFile.js');
-      const parsed = parseResume(await extractResumeText(file));
-      if (!resumeFields(parsed).length) {
+      const parsed = parseResumeReview(await extractResumeText(file));
+      if (!resumeFields(parsed.data).length) {
         setError('No portfolio details were recognized. Try a simple resume with headings such as Skills, Projects, and Work Experience.');
         return;
       }
-      setCandidate(parsed);
+      setReview(parsed);
       dialog.current?.showModal();
     } catch (failure) {
       setError(failure?.message || 'Could not read this resume.');
@@ -63,9 +64,10 @@ export default function ResumeImport({ data, onApply }) {
     </div>
     <input type="file" accept={supported} onChange={choose} ref={fileInput} aria-label="Choose resume file" hidden />
     <button className="button button-secondary" type="button" disabled={loading} onClick={() => fileInput.current?.click()}><FileUp size={17} aria-hidden="true" /> Upload resume</button>
-    <dialog ref={dialog} className="resume-review" onClose={() => setCandidate(null)} aria-labelledby="resume-review-title">
+    <dialog ref={dialog} className="resume-review" onClose={() => setReview(null)} aria-labelledby="resume-review-title">
       <h2 id="resume-review-title">Review imported details</h2>
       <p>Check what was found before adding it to your draft. Only include contact details you want others to see in your exported portfolio.</p>
+      {review?.limitedFields.length > 0 && <p role="status"><strong>Import limit reached:</strong> {review.limitedFields.map(field => labels[field]).join(', ')} could not fit in full. Compare the details below with your resume before applying.</p>}
       <dl>{fields.map(field => <div key={field}><dt>{labels[field]}</dt><dd><ReviewValue value={candidate[field]} field={field} /></dd></div>)}</dl>
       {overlaps && <p>{empty.length ? 'Fill empty fields keeps your existing details. ' : 'Your draft already contains all of the matched fields. '}Replacing affects only the fields shown above, including any projects or experience listed here.</p>}
       <div className="actions">

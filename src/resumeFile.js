@@ -1,4 +1,4 @@
-import { MAX_RESUME_TEXT } from './resumeImport.js';
+import { MAX_RESUME_TEXT, RESUME_TEXT_LIMIT_MESSAGE } from './resumeImport.js';
 
 export const MAX_RESUME_BYTES = 8 * 1024 * 1024;
 const DOCX_XML_LIMIT = 2 * 1024 * 1024;
@@ -40,18 +40,19 @@ async function readPdf(file) {
     if (document.numPages > MAX_PDF_PAGES) throw new Error('Choose a resume PDF of 15 pages or fewer.');
     const pages = [];
     let size = 0;
-    for (let index = 1; index <= document.numPages && size < MAX_RESUME_TEXT; index++) {
+    for (let index = 1; index <= document.numPages; index++) {
       const page = await document.getPage(index);
       const { items } = await page.getTextContent();
-      const text = pdfLines(items).slice(0, MAX_RESUME_TEXT - size);
-      pages.push(text);
-      size += text.length;
+      const text = pdfLines(items);
+      size += text.length + (pages.length ? 2 : 0);
       page.cleanup();
+      if (size > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
+      pages.push(text);
     }
     return pages.join('\n\n');
   } catch (error) {
     if (error?.name === 'PasswordException') throw new Error('This PDF is password protected. Choose an unlocked copy.', { cause: error });
-    if (error?.message === 'Choose a resume PDF of 15 pages or fewer.') throw error;
+    if (error?.message === 'Choose a resume PDF of 15 pages or fewer.' || error?.message === RESUME_TEXT_LIMIT_MESSAGE) throw error;
     throw new Error('Could not read this PDF. Try a text-based PDF, a DOCX, or a TXT file.', { cause: error });
   } finally {
     clearTimeout(timer);
@@ -82,15 +83,15 @@ async function readDocx(file) {
         if (node.localName === 't') line += node.textContent;
         else if (node.localName === 'tab') line += ' ';
         else if (node.localName === 'br') line += '\n';
-        if (line.length >= MAX_RESUME_TEXT - size) break;
+        if (size + line.length > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
       }
-      const trimmed = line.slice(0, MAX_RESUME_TEXT - size);
-      result.push(trimmed);
-      size += trimmed.length + 1;
-      if (size >= MAX_RESUME_TEXT) break;
+      size += line.length + (result.length ? 1 : 0);
+      if (size > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
+      result.push(line);
     }
     return result.join('\n');
   } catch (error) {
+    if (error?.message === RESUME_TEXT_LIMIT_MESSAGE) throw error;
     throw new Error('Could not read this DOCX. Save it again as a standard Word document or try a TXT file.', { cause: error });
   }
 }
@@ -102,7 +103,8 @@ export async function extractResumeText(file) {
   if (file.size > MAX_RESUME_BYTES) throw new Error('Choose a resume smaller than 8 MB.');
   let raw;
   try {
-    raw = type === 'pdf' ? await readPdf(file) : type === 'docx' ? await readDocx(file) : (await file.text()).slice(0, MAX_RESUME_TEXT);
+    raw = type === 'pdf' ? await readPdf(file) : type === 'docx' ? await readDocx(file) : await file.text();
+    if (raw.length > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
   } catch (error) {
     if (/^(?:Choose|This|Could not read)/.test(error.message)) throw error;
     throw new Error('Could not read this file. Try another PDF, DOCX, or TXT resume.', { cause: error });

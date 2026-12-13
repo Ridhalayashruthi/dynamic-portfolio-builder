@@ -25,7 +25,17 @@ export const samplePortfolio = {
 function string(value, length) {
   return typeof value === 'string' ? value.slice(0, length) : '';
 }
-const fields = { name: 80, role: 110, about: 1400, location: 80, email: 120, github: 500, linkedin: 500, website: 500, skills: 800 };
+function boundedDescription(value, limit) {
+  if (typeof value !== 'string') return '';
+  if (value.length <= limit) return value;
+  const prefix = value.slice(0, limit);
+  // Only truncate exceptional inputs; avoid showing a partial word when possible.
+  const boundary = Math.max(prefix.lastIndexOf(' '), prefix.lastIndexOf('\n'), prefix.lastIndexOf('\t'));
+  return (boundary > limit - 120 ? prefix.slice(0, boundary) : prefix).trimEnd();
+}
+export const PORTFOLIO_FIELD_LIMITS = { name: 80, role: 110, about: 5_000, location: 80, email: 120, github: 500, linkedin: 500, website: 500, skills: 2_000 };
+export const PROJECT_DESCRIPTION_LIMIT = 8_000;
+export const EXPERIENCE_DESCRIPTION_LIMIT = 16_000;
 export const MAX_IMAGE_SIZE = 1_000_000;
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const MAX_ENTRIES = 12;
@@ -35,14 +45,14 @@ export function safePhoto(value) {
 export function cleanPortfolio(value) {
   const source = value && typeof value === 'object' ? value : {};
   const data = { ...blankPortfolio };
-  for (const [key, max] of Object.entries(fields)) data[key] = string(source[key], max);
+  for (const [key, max] of Object.entries(PORTFOLIO_FIELD_LIMITS)) data[key] = string(source[key], max);
   data.theme = Object.hasOwn(THEMES, source.theme) ? source.theme : 'editorial';
   data.profileImage = safePhoto(source.profileImage);
   if (Array.isArray(source.projects)) data.projects = source.projects.slice(0, MAX_ENTRIES).map(item => ({
-    title: string(item?.title, 100), description: string(item?.description, 900), link: string(item?.link, 500),
+    title: string(item?.title, 100), description: boundedDescription(item?.description, PROJECT_DESCRIPTION_LIMIT), link: string(item?.link, 500),
   }));
   if (Array.isArray(source.experience)) data.experience = source.experience.slice(0, MAX_ENTRIES).map(item => ({
-    title: string(item?.title, 100), company: string(item?.company, 100), dates: string(item?.dates, 70), description: string(item?.description, 900),
+    title: string(item?.title, 100), company: string(item?.company, 100), dates: string(item?.dates, 70), description: boundedDescription(item?.description, EXPERIENCE_DESCRIPTION_LIMIT),
   }));
   return data;
 }
@@ -102,7 +112,7 @@ export function renderPortfolio(value) {
   const theme = THEMES[p.theme];
   const name = escape(p.name.trim() || 'Your name');
   const role = escape(p.role.trim() || 'Your professional headline');
-  const skills = Array.from(new Set(p.skills.split(/[,\n]/).map(item => item.trim()).filter(Boolean))).slice(0, 28);
+  const skills = Array.from(new Set(p.skills.split(/[,\n]/).map(item => item.trim()).filter(Boolean)));
   const projects = p.projects.filter(i => i.title.trim() || i.description.trim()).map(item =>
     `<article><h3>${escape(item.title.trim() || 'Project')}</h3>${item.description.trim() ? `<p>${escape(item.description.trim())}</p>` : ''}${external('View project', publicUrl(item.link))}</article>`).join('');
   const experience = p.experience.filter(i => i.title.trim() || i.company.trim() || i.description.trim()).map(item => {

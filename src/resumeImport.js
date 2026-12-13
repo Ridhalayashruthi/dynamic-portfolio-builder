@@ -1,4 +1,4 @@
-import { cleanPortfolio, contactUrl, MAX_ENTRIES, publicUrl } from './portfolio.js';
+import { cleanPortfolio, contactUrl, publicUrl } from './portfolio.js';
 
 export const MAX_RESUME_TEXT = 80_000;
 const FIELD_NAMES = ['name', 'role', 'email', 'location', 'about', 'skills', 'website', 'github', 'linkedin', 'projects', 'experience'];
@@ -125,13 +125,12 @@ function readProjects(lines) {
     } else {
       if (!row) { row = { title: '', description: '', link: '' }; entries.push(row); }
       if (links[0] && !row.link) row.link = links[0];
-      if (body) row.description = [row.description, body].filter(Boolean).join('\n');
+      if (body) row.description = [row.description, bullet ? '• ' + body : body].filter(Boolean).join('\n');
     }
     previousBlank = false;
     previousBullet = bullet;
-    if (entries.length > MAX_ENTRIES) break;
   }
-  return entries.slice(0, MAX_ENTRIES).filter(row => row.title || row.description || row.link);
+  return entries.filter(row => row.title || row.description || row.link);
 }
 function readExperience(lines) {
   const entries = [];
@@ -141,38 +140,58 @@ function readExperience(lines) {
     if (!line) { previousBlank = true; continue; }
     const bullet = BULLET.test(line);
     const item = line.replace(BULLET, '');
-    const dates = item.match(DATE)?.[0] ?? '';
-    const titleLine = compact((dates ? item.replace(dates, '') : item).replace(/^[|,;–—-]+|[|,;–—-]+$/g, ''));
+    // Client/account headings belong to the current job even if they name a job title.
+    if (!bullet && /^(?:clients?|accounts?|engagements?|customer|assignment|project)(?:\s*[:|–—-]|\s+for\b)/i.test(item)) {
+      if (!row) { row = { title: '', company: '', dates: '', description: '' }; entries.push(row); }
+      row.description = [row.description, item].filter(Boolean).join('\n');
+      previousBlank = false;
+      continue;
+    }
+    const dates = !bullet ? (item.match(DATE)?.[0] ?? '') : '';
+    const titleLine = compact((dates ? item.replace(dates, '') : item).trim().replace(/^[|,;–—-]+|[|,;–—-]+$/g, ''));
     const [first, ...rest] = titleLine.split(/\s+at\s+|\s+[|–—]\s+|\s+-\s+/i);
     const canStart = !bullet && first.length <= 100 && JOB.test(first) && !/[.!?]$/.test(first);
-    if (canStart && (!row || previousBlank || row.description || dates || rest.length)) {
+    if (canStart && (!row || previousBlank || dates || rest.length || /^\p{Lu}[^.!?]+$/u.test(first) && first.split(/\s+/).length <= 7)) {
       row = { title: first, company: rest.join(' | '), dates, description: '' };
       entries.push(row);
     } else if (row && !bullet && dates) {
-      row.dates ||= dates;
-      if (titleLine && !row.company) row.company = titleLine;
-      else if (titleLine) row.description = [row.description, titleLine].filter(Boolean).join('\n');
+      if (row.dates) row.description = [row.description, item].filter(Boolean).join('\n');
+      else {
+        row.dates = dates;
+        if (titleLine && !row.company) row.company = titleLine;
+        else if (titleLine) row.description = [row.description, titleLine].filter(Boolean).join('\n');
+      }
     } else if (row && row.title && !row.company && !row.description && !row.dates && !bullet && !previousBlank && titleLine.length <= 70 && !/[.!?]$/.test(titleLine)) {
       row.company = titleLine;
     } else {
       if (!row) { row = { title: '', company: '', dates: '', description: '' }; entries.push(row); }
-      row.description = [row.description, item].filter(Boolean).join('\n');
+      row.description = [row.description, bullet ? '• ' + item : item].filter(Boolean).join('\n');
     }
-    if (entries.length > MAX_ENTRIES) break;
     previousBlank = false;
   }
-  return entries.slice(0, MAX_ENTRIES).filter(row => row.title || row.description || row.dates);
+  return entries.filter(row => row.title || row.description || row.dates);
 }
 
-export function parseResume(raw) {
-  const text = String(raw).slice(0, MAX_RESUME_TEXT).replace(/\r\n?/g, '\n').replace(/[\u00ad\u200b\ufeff]/g, '');
+export const RESUME_TEXT_LIMIT_MESSAGE = 'Choose a shorter resume. This file exceeds the 80,000-character text limit; nothing was imported.';
+
+export function parseResumeReview(raw) {
+  if (String(raw).length > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
+  const text = String(raw).replace(/\r\n?/g, '\n').replace(/[\u00ad\u200b\ufeff]/g, '');
   const lines = text.split('\n').map(compact).filter((line, index, all) => line || (index > 0 && all[index - 1].trim()));
   const split = splitSections(lines);
-  return cleanPortfolio({
+  const extracted = {
     ...contactAndName(split.header, [...split.header, ...split.about]),
     about: split.about.map(value => value.replace(BULLET, '')).filter(Boolean).join('\n'),
     skills: parseSkills(split.skills), projects: readProjects(split.projects), experience: readExperience(split.experience),
-  });
+  };
+  const data = cleanPortfolio(extracted);
+  // Tell users only about limits that changed or dropped actual extracted values.
+  const limitedFields = resumeFields(extracted).filter(key => JSON.stringify(data[key]) !== JSON.stringify(extracted[key]));
+  return { data, limitedFields };
+}
+
+export function parseResume(raw) {
+  return parseResumeReview(raw).data;
 }
 
 function occupied(value) {
