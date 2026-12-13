@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ResumeImport from '../features/ResumeImport.jsx';
+import { applyResume } from '../resumeImport.js';
 import { Download, Eye, Plus, Shield, Trash2 } from 'lucide-react';
 import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
 
@@ -110,6 +112,12 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
         <button className="button button-danger" onClick={resetAll}>Clear draft</button>
       </form>
     </dialog>
+
+    <ResumeImport data={data} onApply={(candidate, overwrite) => {
+      const result = applyResume(latest.current, candidate, overwrite);
+      if (result.fields.length) replace(result.next);
+      setNotice(result.fields.length ? 'Resume details added. Review and edit them before downloading.' : 'No new resume details were added.');
+    }} />
 
     <div className="workspace-grid">
       <div className="editor" aria-label="Portfolio details">

@@ -1,0 +1,25 @@
+.resume-import {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid #dfd2c5;
+  border-radius: 14px;
+  background: #fffaf3;
+}
+.resume-import-copy { flex: 1 1 19rem; min-width: 0; }
+.resume-import h2 { margin: 0; font-size: 1rem; }
+.resume-import p { margin: 0.3rem 0 0; font-size: 0.9rem; }
+.resume-review { width: min(42rem, calc(100% - 2rem)); max-height: min(80vh, 48rem); overflow: auto; }
+.resume-review h2 { font-size: 1.35rem; }
+.resume-review dl { margin: 0.9rem 0; display: grid; gap: 0.5rem; }
+.resume-review dl > div { border-block-end: 1px solid #eaded2; padding: 0.45rem 0; }
+.resume-review dt { font-weight: 650; }
+.resume-review dd { margin: 0.2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; }
+.resume-review ul { padding-inline-start: 1.15rem; margin: 0; }
+.resume-review li + li { margin-top: 0.5rem; }
+.resume-review li span { display: block; }
+.resume-review .actions { margin-top: 0.8rem; }
