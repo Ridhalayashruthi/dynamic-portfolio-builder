@@ -105,6 +105,16 @@ function parseSkills(lines) {
     return true;
   }).join(', ');
 }
+function attachProjectLinks(row, links) {
+  for (const link of links) {
+    const url = new URL(link);
+    const repo = url.hostname.replace(/^www\./i, '').toLowerCase() === 'github.com'
+      && url.pathname.split('/').filter(Boolean).length >= 2;
+    if (repo) row.repoLink ||= link;
+    else row.link ||= link;
+  }
+}
+
 function readProjects(lines) {
   const entries = [];
   let row;
@@ -116,22 +126,43 @@ function readProjects(lines) {
     const isLabel = /^project(?:\s+\d+)?\s*:/i.test(line);
     const stripped = line.replace(BULLET, '').replace(/^project(?:\s+\d+)?\s*:\s*/i, '');
     const links = safeLinks(stripped);
-    const body = compact(stripped.replace(LINK, '').replace(/\s*[|–—]\s*$/, ''));
-    // Blank lines and explicit labels separate projects. Bullets are descriptions, not invented titles.
+    const body = compact(stripped
+      .replace(LINK, '')
+      .replace(/\b(?:live demo|demo|github(?: repo(?:sitory)?)?|source code)\s*[⇗↗]\s*/gi, ' ')
+      .replace(/\s*[|–—]\s*$/, ''));
+    // Blank lines and explicit labels separate projects. A link-only line belongs to the current project.
     if ((!row || previousBlank || isLabel || (previousBullet && body.length <= 72 && !/[.!?]$/.test(body))) && !bullet && body && body.length <= 120) {
       const [title, ...description] = body.split(/\s+[-–—|]\s+|:\s+/);
-      row = { title: title.trim(), description: description.join(' ').trim(), link: links[0] ?? '' };
+      row = { title: title.trim(), description: description.join(' ').trim(), link: '', repoLink: '' };
       entries.push(row);
     } else {
-      if (!row) { row = { title: '', description: '', link: '' }; entries.push(row); }
-      if (links[0] && !row.link) row.link = links[0];
+      if (!row) { row = { title: '', description: '', link: '', repoLink: '' }; entries.push(row); }
       if (body) row.description = [row.description, bullet ? '• ' + body : body].filter(Boolean).join('\n');
     }
+    attachProjectLinks(row, links);
     previousBlank = false;
     previousBullet = bullet;
   }
-  return entries.filter(row => row.title || row.description || row.link);
+  return entries.filter(row => row.title || row.description || row.link || row.repoLink);
 }
+function roleLike(value) {
+  return value.length <= 100 && JOB.test(value) && !/[.!?]$/.test(value)
+    && !/^(?:developed|built|led|managed|designed|implemented|worked|collaborated|supported|created|delivered|improved|responsible)\b/i.test(value);
+}
+
+function readPipedRole(line, dates) {
+  const parts = line.split(/\s*[|¦]\s*/).map(part => compact(dates ? part.replace(dates, '') : part)).filter(Boolean);
+  if (parts.length < 2) return null;
+  const [first, second] = parts;
+  const isOrganization = value => /\b(?:pvt|ltd|limited|llc|inc|corp|plc|gmbh|llp)\.?(?:\s|$)/i.test(value);
+  // Pipes delimit fields; a dash inside a job title is part of that title.
+  const firstIsRole = roleLike(first) && !isOrganization(first);
+  const secondIsRole = roleLike(second) && !isOrganization(second);
+  const roleAt = !firstIsRole && secondIsRole ? 1 : firstIsRole ? 0 : -1;
+  if (roleAt < 0) return null;
+  return { title: parts[roleAt], company: parts.filter((_, index) => index !== roleAt).join(' | '), dates, description: '' };
+}
+
 function readExperience(lines) {
   const entries = [];
   let row;
@@ -148,9 +179,16 @@ function readExperience(lines) {
       continue;
     }
     const dates = !bullet ? (item.match(DATE)?.[0] ?? '') : '';
+    const pipedRole = !bullet && readPipedRole(item, dates);
+    if (pipedRole) {
+      row = pipedRole;
+      entries.push(row);
+      previousBlank = false;
+      continue;
+    }
     const titleLine = compact((dates ? item.replace(dates, '') : item).trim().replace(/^[|,;–—-]+|[|,;–—-]+$/g, ''));
     const [first, ...rest] = titleLine.split(/\s+at\s+|\s+[|–—]\s+|\s+-\s+/i);
-    const canStart = !bullet && first.length <= 100 && JOB.test(first) && !/[.!?]$/.test(first);
+    const canStart = !bullet && roleLike(first);
     if (canStart && (!row || previousBlank || dates || rest.length || /^\p{Lu}[^.!?]+$/u.test(first) && first.split(/\s+/).length <= 7)) {
       row = { title: first, company: rest.join(' | '), dates, description: '' };
       entries.push(row);

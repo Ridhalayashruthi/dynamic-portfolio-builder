@@ -1,5 +1,7 @@
 import { MAX_RESUME_TEXT, RESUME_TEXT_LIMIT_MESSAGE } from './resumeImport.js';
 
+import { publicUrl } from './portfolio.js';
+
 export const MAX_RESUME_BYTES = 8 * 1024 * 1024;
 const DOCX_XML_LIMIT = 2 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
@@ -59,32 +61,83 @@ async function readPdf(file) {
     if (!task.destroyed) await task.destroy().catch(() => {});
   }
 }
+const DOCX_RELATIONS_LIMIT = 256 * 1024;
+const DOCX_RELATIONS = 'word/_rels/document.xml.rels';
+const LINK_NAMESPACES = ['http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'http://purl.oclc.org/ooxml/officeDocument/relationships'];
+
+function parseDocumentXml(xml) {
+  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Unsupported XML declaration');
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  if (document.getElementsByTagNameNS('*', 'parsererror').length) throw new Error('Malformed document XML');
+  return document;
+}
+
+function docxLinks(xml) {
+  const links = new Map();
+  if (!xml) return links;
+  try {
+    const document = parseDocumentXml(xml);
+    for (const relation of Array.from(document.getElementsByTagNameNS('*', 'Relationship'))) {
+      if (!/^https?:\/\/(?:schemas\.openxmlformats\.org\/package\/2006|purl\.oclc\.org\/ooxml\/package)\/relationships$/.test(relation.namespaceURI ?? '')) continue;
+      const id = relation.getAttribute('Id');
+      const type = relation.getAttribute('Type');
+      const target = relation.getAttribute('Target') || '';
+      if (!id || !LINK_NAMESPACES.some(ns => type === ns + '/hyperlink') || relation.getAttribute('TargetMode') !== 'External' || !/^https?:\/\//i.test(target.trim())) continue;
+      const url = publicUrl(target);
+      if (url) links.set(id, url);
+    }
+  } catch { /* Malformed optional relationships must not discard the resume text. */ }
+  return links;
+}
+
+function docxParagraphText(paragraph, links, limit) {
+  let line = '';
+  let active = null;
+  let start = 0;
+  function appendTarget() {
+    if (!active) return;
+    const id = LINK_NAMESPACES.map(ns => active.getAttributeNS(ns, 'id')).find(Boolean);
+    const target = links.get(id);
+    const label = line.slice(start).trim();
+    if (target && publicUrl(label) !== target) {
+      const plainLinkLabel = /^(?:live demo|demo|github(?: repo(?:sitory)?)?|source code)$/i.test(label);
+      line += (plainLinkLabel ? ' ⇗ ' : ' ') + target + ' ';
+    }
+    active = null;
+  }
+  for (const node of Array.from(paragraph.getElementsByTagNameNS(paragraph.namespaceURI, '*'))) {
+    if (active && !active.contains(node)) appendTarget();
+    if (node.localName === 'hyperlink' && !active) { active = node; start = line.length; }
+    if (node.localName === 't') line += node.textContent;
+    else if (node.localName === 'tab') line += ' ';
+    else if (node.localName === 'br') line += '\n';
+    if (line.length > limit) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
+  }
+  appendTarget();
+  if (line.length > limit) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
+  return line;
+}
+
 async function readDocx(file) {
   const { unzipSync, strFromU8 } = await import('fflate');
   try {
     const data = new Uint8Array(await file.arrayBuffer());
     if (data[0] !== 0x50 || data[1] !== 0x4b) throw Error();
     const parts = unzipSync(data, {
-      filter: entry => entry.name === 'word/document.xml' && entry.originalSize <= DOCX_XML_LIMIT,
+      filter: entry => (entry.name === 'word/document.xml' && entry.originalSize <= DOCX_XML_LIMIT)
+        || (entry.name === DOCX_RELATIONS && entry.originalSize <= DOCX_RELATIONS_LIMIT),
     });
     const document = parts['word/document.xml'];
     if (!document || document.length > DOCX_XML_LIMIT) throw Error();
-    const xml = strFromU8(document);
-    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error();
-    const documentXml = new DOMParser().parseFromString(xml, 'application/xml');
-    if (documentXml.getElementsByTagNameNS('*', 'parsererror').length) throw Error();
+    const documentXml = parseDocumentXml(strFromU8(document));
+    const relationships = parts[DOCX_RELATIONS];
+    const links = docxLinks(relationships && relationships.length <= DOCX_RELATIONS_LIMIT ? strFromU8(relationships) : '');
     const result = [];
     let size = 0;
-    // Text only. No attachments, XML relationships, macros, HTML, or external fetches.
-    for (const paragraph of documentXml.getElementsByTagNameNS('*', 'p')) {
+    // Text and safe hyperlink destinations only; never fetch or execute external content.
+    for (const paragraph of Array.from(documentXml.getElementsByTagNameNS('*', 'p'))) {
       if (!/wordprocessingml/.test(paragraph.namespaceURI ?? '')) continue;
-      let line = '';
-      for (const node of paragraph.getElementsByTagNameNS(paragraph.namespaceURI, '*')) {
-        if (node.localName === 't') line += node.textContent;
-        else if (node.localName === 'tab') line += ' ';
-        else if (node.localName === 'br') line += '\n';
-        if (size + line.length > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
-      }
+      const line = docxParagraphText(paragraph, links, MAX_RESUME_TEXT - size);
       size += line.length + (result.length ? 1 : 0);
       if (size > MAX_RESUME_TEXT) throw new Error(RESUME_TEXT_LIMIT_MESSAGE);
       result.push(line);

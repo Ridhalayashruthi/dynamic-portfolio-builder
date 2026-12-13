@@ -53,7 +53,7 @@ export function cleanPortfolio(value) {
   data.theme = Object.hasOwn(THEMES, source.theme) ? source.theme : 'editorial';
   data.profileImage = safePhoto(source.profileImage);
   if (Array.isArray(source.projects)) data.projects = source.projects.slice(0, MAX_ENTRIES).map(item => ({
-    title: string(item?.title, 100), description: boundedDescription(item?.description, PROJECT_DESCRIPTION_LIMIT), link: string(item?.link, 500),
+    title: string(item?.title, 100), description: boundedDescription(item?.description, PROJECT_DESCRIPTION_LIMIT), link: string(item?.link, 500), repoLink: string(item?.repoLink, 500),
   }));
   if (Array.isArray(source.experience)) data.experience = source.experience.slice(0, MAX_ENTRIES).map(item => ({
     title: string(item?.title, 100), company: string(item?.company, 100), dates: string(item?.dates, 70), description: boundedDescription(item?.description, EXPERIENCE_DESCRIPTION_LIMIT),
@@ -118,7 +118,7 @@ export function renderPortfolio(value) {
   const role = escape(p.role.trim() || 'Your professional headline');
   const skills = Array.from(new Set(p.skills.split(/[,\n]/).map(item => item.trim()).filter(Boolean)));
   const projects = p.projects.filter(i => i.title.trim() || i.description.trim()).map(item =>
-    `<article><h3>${escape(item.title.trim() || 'Project')}</h3>${item.description.trim() ? `<p>${escape(item.description.trim())}</p>` : ''}${external('View project', publicUrl(item.link))}</article>`).join('');
+    `<article><h3>${escape(item.title.trim() || 'Project')}</h3>${item.description.trim() ? `<p>${escape(item.description.trim())}</p>` : ''}${external('View project', publicUrl(item.link))}${publicUrl(item.repoLink) !== publicUrl(item.link) ? external('GitHub', publicUrl(item.repoLink)) : ''}</article>`).join('');
   const experience = p.experience.filter(i => i.title.trim() || i.company.trim() || i.description.trim()).map(item => {
     const detail = [item.company.trim(), item.dates.trim()].filter(Boolean).map(escape).join(' · ');
     return `<article><h3>${escape(item.title.trim() || 'Experience')}</h3>${detail ? `<p class="sub">${detail}</p>` : ''}${item.description.trim() ? `<p>${escape(item.description.trim())}</p>` : ''}</article>`;
@@ -142,7 +142,7 @@ export function renderPortfolio(value) {
 h1,h2,h3{line-height:1.12;margin:0}h1{font-family:Georgia,serif;letter-spacing:-.04em;font-size:clamp(2.15rem,7vw,4.8rem)} h2{font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.025em;margin-bottom:15px} h3{font-size:1.1rem} section{margin-top:36px}
 p{white-space:pre-wrap;margin:12px 0 0;max-width:72ch}.sub{font-size:.88rem;color:var(--muted);margin-top:7px} a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px;} a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .tags,.links{list-style:none;padding:0;display:flex;gap:8px 12px;flex-wrap:wrap;margin:0}.tags li{background:var(--panel);border:1px solid var(--line);padding:3px 11px;border-radius:99px}.links a{padding:5px 0;display:inline-block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.stack{display:grid;gap:12px}article{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:13px;min-width:0}article a{display:inline-block;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.stack{display:grid;gap:12px}article{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:13px;min-width:0}article a{display:inline-block;margin-top:12px;margin-inline-end:16px}
 @media(max-width:380px){.hero{gap:12px}.hero img{width:56px}}
 @media print{main{max-width:none;padding:0}body,article{background:white!important;color:black!important}article{break-inside:avoid}.hero{padding:16px 0}section{margin-top:24px}.role,.sub,.location,.eyebrow,a{color:#333!important}}
 </style></head>

@@ -15,7 +15,8 @@ function ReviewValue({ value, field }) {
     <strong>{item.title || (field === 'projects' ? 'Project' : 'Experience')}</strong>
     {(item.company || item.dates) && <span>{[item.company, item.dates].filter(Boolean).join(' · ')}</span>}
     {item.description && <span>{item.description}</span>}
-    {item.link && <span>{item.link}</span>}
+    {item.link && <span>Demo: {item.link}</span>}
+    {item.repoLink && <span>GitHub: {item.repoLink}</span>}
   </li>)}</ul>;
 }
 

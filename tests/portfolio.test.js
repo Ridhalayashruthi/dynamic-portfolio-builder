@@ -33,7 +33,7 @@ test('normalizes safe links and rejects unsupported URLs', () => {
 test('handles blank and old drafts, validates export, and names files', () => {
   assert.equal(cleanPortfolio(null).theme, 'editorial');
   const draft = cleanPortfolio({ name: 'Renée', role: 'Engineer', projects: [{title:'Prototype'}], theme: 'missing' });
-  assert.deepEqual(draft.projects, [{title:'Prototype', description:'', link:''}]);
+  assert.deepEqual(draft.projects, [{title:'Prototype', description:'', link:'', repoLink:''}]);
   assert.deepEqual(draft.experience, []);
   assert.equal(canExport(draft), true);
   assert.equal(canExport(blankPortfolio), false);

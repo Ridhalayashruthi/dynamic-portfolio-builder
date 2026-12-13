@@ -85,3 +85,37 @@ test('reports only text that reached a real import limit', () => {
   const manySkills = Array.from({length: 34}, (_, index) => 'Skill ' + (index + 1)).join(', ');
   assert.match(renderPortfolio(parseResume('SKILLS\n' + manySkills)), /<li>Skill 34<\/li>/);
 });
+
+test('puts company-first headings into the right fields without cutting role text or client work', () => {
+  const long = Array.from({ length: 20 }, (_, i) => 'Delivered an accessible enterprise update and verified all edge cases in workflow ' + (i + 1) + '.');
+  const parsed = parseResume([
+    'Sample Person', 'Frontend Engineer', '', 'PROFESSIONAL EXPERIENCE',
+    'Example Systems Pvt. Ltd. | Engineer – Product and Platform Engineering | Oct 2021 – Jan 2026',
+    'Client: Example Retail', ...long, 'Client: Example Payments',
+    'Investigated and resolved the final production issue.', '', 'EDUCATION', 'Some University',
+  ].join('\n'));
+  assert.equal(parsed.experience.length, 1);
+  const [job] = parsed.experience;
+  assert.equal(job.title, 'Engineer – Product and Platform Engineering');
+  assert.equal(job.company, 'Example Systems Pvt. Ltd.');
+  assert.equal(job.dates, 'Oct 2021 – Jan 2026');
+  assert.ok(job.description.length > 900);
+  assert.ok(job.description.endsWith('Investigated and resolved the final production issue.'));
+  assert.ok(job.description.indexOf('Client: Example Retail') < job.description.indexOf('Client: Example Payments'));
+  assert.ok(renderPortfolio(parsed).includes('Investigated and resolved the final production issue.'));
+});
+
+test('keeps both inline project destinations out of the description and includes them in export', () => {
+  const source = 'Sample Person\nFrontend Engineer\n\nPROJECTS\nDeveloper Tools Demo\nPrivacy-first utilities and PDF signing. Live Demo ⇗ https://tools.example.com GitHub ⇗ https://github.com/example/tools\n\nEDUCATION\nExample College';
+  const parsed = parseResume(source);
+  assert.equal(parsed.projects.length, 1);
+  const [project] = parsed.projects;
+  assert.equal(project.title, 'Developer Tools Demo');
+  assert.equal(project.description, 'Privacy-first utilities and PDF signing.');
+  assert.equal(project.link, 'https://tools.example.com/');
+  assert.equal(project.repoLink, 'https://github.com/example/tools');
+  const html = renderPortfolio(parsed);
+  assert.ok(html.includes('href="https://tools.example.com/"'));
+  assert.ok(html.includes('href="https://github.com/example/tools"'));
+  assert.ok(!parseResume('PROJECTS\nExample Tool\nLive Demo ⇗ GitHub ⇗').projects[0].repoLink);
+});

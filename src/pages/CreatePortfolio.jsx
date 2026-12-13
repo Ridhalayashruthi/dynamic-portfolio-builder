@@ -18,7 +18,7 @@ function Section({ number, title, subtitle, children }) {
 }
 
 const emptyEntry = {
-  projects: { title: '', description: '', link: '' },
+  projects: { title: '', description: '', link: '', repoLink: '' },
   experience: { title: '', company: '', dates: '', description: '' },
 };
 
@@ -154,7 +154,8 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
             <legend>Project {index + 1}</legend>
             <Field label={'Project ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('projects', index, 'title', value)} max={100} placeholder="Project name" />
             <Field label={'Project ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('projects', index, 'description', value)} max={PROJECT_DESCRIPTION_LIMIT} area placeholder="What problem did it solve? What did you contribute?" />
-            <Field label={'Project ' + (index + 1) + ' link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
+            <Field label={'Project ' + (index + 1) + ' demo or website link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
+            <Field label={'Project ' + (index + 1) + ' GitHub link'} value={item.repoLink || ''} onChange={value => updateEntry('projects', index, 'repoLink', value)} max={500} placeholder="https://github.com/your-name/repository" />
             <button className="text-button entry-remove" type="button" onClick={() => removeEntry('projects', index)}><Trash2 size={15} aria-hidden="true" /> Remove project {index + 1}</button>
           </fieldset>)}
           <button className="button button-secondary add-button" type="button" onClick={() => addEntry('projects')} disabled={data.projects.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add project</button>
