@@ -1,78 +1,30 @@
 import { Link } from 'react-router-dom';
+import { ArrowRight, Check, Download, Shield, SlidersHorizontal } from 'lucide-react';
+import { renderPortfolio, samplePortfolio } from '../portfolio.js';
 
-function Home() {
-  return (
-    <div className='landing-page'>
-      {/* NAVBAR */}
+const features = [
+  { icon: SlidersHorizontal, title: 'Make it yours', text: 'Add your headline, skills, projects, and experience. Try three visual themes.' },
+  { icon: Shield, title: 'Keep control', text: 'Your draft is saved in this browser. No account, uploads, or public link.' },
+  { icon: Download, title: 'Take it with you', text: 'Download one HTML file, including the design and photo. Open it offline or publish it yourself.' },
+];
 
-      <nav className='navbar'>
-        <h2 className='logo'>DynamicPortfolio</h2>
-
-        <div className='nav-links'>
-          <a href='#'>Features</a>
-
-          <a href='#'>Templates</a>
-
-          <a href='#'>Contact</a>
-
-          <Link to='/create'>
-            <button>Get Started</button>
-          </Link>
-        </div>
-      </nav>
-
-      {/* HERO SECTION */}
-
-      <section className='hero'>
-        <div className='hero-content'>
-          <h1>Build Stunning Developer Portfolios in Minutes</h1>
-
-          <p>
-            Create beautiful portfolio websites instantly with dynamic
-            templates, animations, responsive layouts, and modern UI.
-          </p>
-
-          <div className='hero-buttons'>
-            <Link to='/create'>
-              <button>Create Portfolio</button>
-            </Link>
-
-            <button className='secondary-btn'>Live Demo</button>
-          </div>
-        </div>
-
-        <div className='hero-image'>
-          <img
-            src='https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1200&auto=format&fit=crop'
-            alt='dashboard'
-          />
-        </div>
+export default function Home() {
+  return <div className="shell landing">
+    <div className="hero-grid">
+      <section className="hero-copy">
+        <p className="eyebrow">THE PORTFOLIO BUILDER</p>
+        <h1>A portfolio that feels like <em>you.</em></h1>
+        <p>Turn the work you’re proud of into a page you can share. Add your details, see the changes as you type, and leave with a website you own.</p>
+        <Link to="/create" className="button button-primary">Start building <ArrowRight size={17} aria-hidden="true" /></Link>
+        <span className="hero-note"><Check size={16} aria-hidden="true" /> Free to build and download</span>
       </section>
-
-      {/* FEATURES */}
-
-      <section className='features-section'>
-        <h2>Powerful Features</h2>
-
-        <div className='features-grid'>
-          <div className='feature-card'>
-            <h3>Dynamic Portfolio</h3>
-            <p>Create unlimited portfolio pages instantly.</p>
-          </div>
-
-          <div className='feature-card'>
-            <h3>Modern UI</h3>
-            <p>Beautiful responsive layouts with animations.</p>
-          </div>
-
-          <div className='feature-card'>
-            <h3>Shareable Links</h3>
-            <p>Generate public links for your portfolio.</p>
-          </div>
-        </div>
+      <section className="demo" aria-label="Example portfolio">
+        <div className="demo-top"><span className="demo-dots" aria-hidden="true"><i/><i/><i/></span><span>Example portfolio · Editorial theme</span></div>
+        <iframe title="Example: Alex Rivera’s portfolio" sandbox="" srcDoc={renderPortfolio(samplePortfolio)} />
       </section>
     </div>
-  );
+    <section className="feature-grid" aria-label="What you can do">
+      {features.map(({icon: Icon, title, text}) => <article key={title}><Icon size={20} aria-hidden="true" /><h2>{title}</h2><p>{text}</p></article>)}
+    </section>
+  </div>;
 }
-
-export default Home;

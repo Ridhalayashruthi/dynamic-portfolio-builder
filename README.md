@@ -1,16 +1,27 @@
-# React + Vite
+# Dynamic Portfolio Builder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Create and preview a personal portfolio and download it as a single HTML file. The file includes its layout, selected theme, and optional profile photo, and opens offline without a server.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires Node 22.12+ or 24.
 
-## React Compiler
+```sh
+npm ci
+npm run dev
+npm run lint
+npm run build
+node --test tests/portfolio.test.js
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Use the builder
 
-## Expanding the ESLint configuration
+1. Open the builder, then fill in your name and professional headline. Add optional profile details, skills, links, projects, or experience.
+2. Choose a theme and check the live preview in Wide or Phone mode. Use Full preview to look at the page without the editor.
+3. Download HTML. Open the downloaded file in a browser, attach it, or publish it yourself. This project does not create a public link or publish your details.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Drafts are stored in the current browser, not in an account or on a server. Existing drafts created with the earlier version can be reopened where site origin and local browser storage match. Draft options lets you clear the draft or replace it with a fictional example. If storage is restricted, editing and downloading still work during the current session.
+
+Only valid HTTP(S) and email links are rendered. The optional photo is embedded; fonts and styling need no network access. The preview is sandboxed and does not open external links. In the downloaded file, following a web link still needs an internet connection. Only include details you want to share when you export.
+
+The Vite production output is in `dist/`. On other static hosts, configure SPA fallbacks for `/create` and `/preview` (Vercel rewrites are included).
