@@ -50,9 +50,9 @@ async function readPdf(file) {
     }
     return pages.join('\n\n');
   } catch (error) {
-    if (error?.name === 'PasswordException') throw new Error('This PDF is password protected. Choose an unlocked copy.');
+    if (error?.name === 'PasswordException') throw new Error('This PDF is password protected. Choose an unlocked copy.', { cause: error });
     if (error?.message === 'Choose a resume PDF of 15 pages or fewer.') throw error;
-    throw new Error('Could not read this PDF. Try a text-based PDF, a DOCX, or a TXT file.');
+    throw new Error('Could not read this PDF. Try a text-based PDF, a DOCX, or a TXT file.', { cause: error });
   } finally {
     clearTimeout(timer);
     if (!task.destroyed) await task.destroy().catch(() => {});
@@ -90,8 +90,8 @@ async function readDocx(file) {
       if (size >= MAX_RESUME_TEXT) break;
     }
     return result.join('\n');
-  } catch {
-    throw new Error('Could not read this DOCX. Save it again as a standard Word document or try a TXT file.');
+  } catch (error) {
+    throw new Error('Could not read this DOCX. Save it again as a standard Word document or try a TXT file.', { cause: error });
   }
 }
 
@@ -105,9 +105,9 @@ export async function extractResumeText(file) {
     raw = type === 'pdf' ? await readPdf(file) : type === 'docx' ? await readDocx(file) : (await file.text()).slice(0, MAX_RESUME_TEXT);
   } catch (error) {
     if (/^(?:Choose|This|Could not read)/.test(error.message)) throw error;
-    throw new Error('Could not read this file. Try another PDF, DOCX, or TXT resume.');
+    throw new Error('Could not read this file. Try another PDF, DOCX, or TXT resume.', { cause: error });
   }
-  if (!/[\p{L}\p{N}]/u.test(raw) || /\x00/.test(raw)) {
+  if (!/[\p{L}\p{N}]/u.test(raw) || raw.includes(String.fromCharCode(0))) {
     throw new Error(type === 'pdf' ? 'No selectable text found. If this is a scan, try a text-based PDF, DOCX, or TXT instead.' : 'No readable text found. Try a different resume.');
   }
   return raw;
