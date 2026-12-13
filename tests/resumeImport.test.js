@@ -119,3 +119,18 @@ test('keeps both inline project destinations out of the description and includes
   assert.ok(html.includes('href="https://github.com/example/tools"'));
   assert.ok(!parseResume('PROJECTS\nExample Tool\nLive Demo ⇗ GitHub ⇗').projects[0].repoLink);
 });
+
+test('reflows a wrapped profile summary without changing words or losing paragraphs', () => {
+  const raw = 'ANJALI RAMASWAMY SUBRAMANIAM\nFrontend Engineer\n\nPROFILE SUMMARY\nI build accessible React dashboards for\nteams that need high-\nquality tools.\n\nI enjoy reducing repetitive tasks.\n\nSKILLS\nReact, JavaScript';
+  const result = parseResume(raw);
+  assert.equal(result.name, 'Anjali Ramaswamy Subramaniam');
+  assert.equal(result.about, 'I build accessible React dashboards for teams that need high-quality tools.\n\nI enjoy reducing repetitive tasks.');
+  const html = renderPortfolio(result);
+  assert.ok(html.includes('<p>I build accessible React dashboards for teams that need high-quality tools.</p><p>I enjoy reducing repetitive tasks.</p>'));
+  assert.match(html, /<h1 style="--name-fit:[\d.]+cqi">Anjali Ramaswamy Subramaniam<\/h1>/);
+});
+
+test('uses clear opening profile prose when there is no summary heading', () => {
+  const result = parseResume('Anjali Ramaswamy\nFrontend Engineer\nChennai, India\nSoftware Engineer with 4 years of experience building accessible products\nand reusable React components.\n\nWORK EXPERIENCE\nFrontend Engineer | Example Studio');
+  assert.equal(result.about, 'Software Engineer with 4 years of experience building accessible products and reusable React components.');
+});

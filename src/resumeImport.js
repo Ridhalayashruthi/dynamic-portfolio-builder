@@ -1,9 +1,9 @@
-import { cleanPortfolio, contactUrl, publicUrl } from './portfolio.js';
+import { cleanPortfolio, contactUrl, formatAboutText, publicUrl } from './portfolio.js';
 
 export const MAX_RESUME_TEXT = 80_000;
 const FIELD_NAMES = ['name', 'role', 'email', 'location', 'about', 'skills', 'website', 'github', 'linkedin', 'projects', 'experience'];
 const HEADINGS = {
-  about: /^(?:about(?: me)?|profile|(?:professional |career |executive )?summary|(?:career )?objective|professional profile)$/i,
+  about: /^(?:about(?: me)?|profile|(?:(?:professional |career |executive |profile )?summary|summary of qualifications)|(?:career )?objective|professional profile)$/i,
   skills: /^(?:technical |core |professional )?(?:skills(?: and tools)?|competencies|technologies|tech stack|expertise)$/i,
   projects: /^(?:(?:selected|personal|professional|academic|featured|key|technical) )?projects(?: and portfolio)?$/i,
   experience: /^(?:(?:professional|work|relevant|industry|career|employment|technical) experience|experience|work history|employment(?: history)?|internships)$/i,
@@ -210,6 +210,27 @@ function readExperience(lines) {
   return entries.filter(row => row.title || row.description || row.dates);
 }
 
+function normalizedImportedName(name) {
+  // Title-case plain all-capital names from resumes, not mixed-case names or initials.
+  if (!name || !/^[A-Z][A-Z .'-]+$/.test(name) || !/[A-Z]{3}/.test(name)) return name;
+  return name.replace(/[A-Z]+/g, word => word.length <= 1 ? word : word[0] + word.slice(1).toLowerCase());
+}
+
+function readAbout(sections) {
+  const explicit = formatAboutText(sections.about.map(line => line.replace(BULLET, '')).join('\n'));
+  if (explicit) return explicit;
+  // Some resumes open with prose instead of an About or Summary heading.
+  const start = sections.header.findIndex(line => line.length >= 60 && /^(?:i(?:['’]m|\s+(?:am|build|develop|design|work))\b|[^.!?]{1,65}\b(?:with|bringing)\s+(?:(?:over|more than|nearly|around|approximately)\s+)?(?:\d|experience\b|a strong\b))/i.test(line)
+    && !EMAIL.test(line) && safeLinks(line).length === 0);
+  if (start < 0) return '';
+  const paragraph = [];
+  for (const line of sections.header.slice(start)) {
+    if (!line || EMAIL.test(line) || safeLinks(line).length || isPhone(line)) break;
+    paragraph.push(line);
+  }
+  return formatAboutText(paragraph.join('\n'));
+}
+
 export const RESUME_TEXT_LIMIT_MESSAGE = 'Choose a shorter resume. This file exceeds the 80,000-character text limit; nothing was imported.';
 
 export function parseResumeReview(raw) {
@@ -217,9 +238,11 @@ export function parseResumeReview(raw) {
   const text = String(raw).replace(/\r\n?/g, '\n').replace(/[\u00ad\u200b\ufeff]/g, '');
   const lines = text.split('\n').map(compact).filter((line, index, all) => line || (index > 0 && all[index - 1].trim()));
   const split = splitSections(lines);
+  const profile = contactAndName(split.header, [...split.header, ...split.about]);
   const extracted = {
-    ...contactAndName(split.header, [...split.header, ...split.about]),
-    about: split.about.map(value => value.replace(BULLET, '')).filter(Boolean).join('\n'),
+    ...profile,
+    name: normalizedImportedName(profile.name),
+    about: readAbout(split),
     skills: parseSkills(split.skills), projects: readProjects(split.projects), experience: readExperience(split.experience),
   };
   const data = cleanPortfolio(extracted);

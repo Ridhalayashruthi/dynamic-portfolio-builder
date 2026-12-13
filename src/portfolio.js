@@ -111,10 +111,22 @@ function external(label, href) {
 function section(id, title, content) {
   return content ? `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${content}</section>` : '';
 }
+export function formatAboutText(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map(paragraph =>
+    paragraph.replace(/([\p{L}\p{N}])-[ \t]*\n[ \t]*(?=[\p{L}\p{N}])/gu, '$1-')
+      .replace(/\s+/g, ' ').trim(),
+  ).filter(Boolean).join('\n\n');
+}
+
 export function renderPortfolio(value) {
   const p = cleanPortfolio(value);
   const theme = THEMES[p.theme];
-  const name = escape(p.name.trim() || 'Your name');
+  const visibleName = p.name.trim() || 'Your name';
+  const name = escape(visibleName);
+  const longestNamePart = Math.max(...visibleName.split(/\s+/).map(word => Array.from(word).length), 1);
+  const nameFit = Math.min(12, Math.round(1000 / (longestNamePart * 1.03)) / 10);
+  const about = formatAboutText(p.about).split('\n\n').filter(Boolean).map(paragraph => '<p>' + escape(paragraph) + '</p>').join('');
   const role = escape(p.role.trim() || 'Your professional headline');
   const skills = Array.from(new Set(p.skills.split(/[,\n]/).map(item => item.trim()).filter(Boolean)));
   const projects = p.projects.filter(i => i.title.trim() || i.description.trim()).map(item =>
@@ -137,9 +149,9 @@ export function renderPortfolio(value) {
 <style>
 :root{--ground:${theme.background};--panel:${theme.panel};--ink:${theme.text};--muted:${theme.muted};--accent:${theme.accent};--line:${theme.line};color-scheme:${p.theme === 'studio' ? 'dark' : 'light'}}
 *{box-sizing:border-box} body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere} main{width:min(100%,940px);margin:auto;padding:clamp(22px,6vw,80px)}
-.hero{border-block:1px solid var(--line);padding:clamp(26px,6vw,58px) 0;display:flex;gap:24px;align-items:flex-start;justify-content:space-between}.hero>div{min-width:0}.hero img{width:clamp(64px,16vw,128px);aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:18px}
+.hero{border-block:1px solid var(--line);padding:clamp(26px,6vw,58px) 0;display:flex;gap:24px;align-items:flex-start;justify-content:space-between}.hero>div{min-width:0;flex:1;container-type:inline-size}.hero img{width:clamp(64px,16vw,128px);aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:18px}
 .eyebrow{font-size:.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-weight:750;margin:0 0 10px}.location{color:var(--muted);margin:8px 0 0}.role{margin:12px 0 0;font-size:clamp(1rem,3.5vw,1.32rem);font-weight:650;color:var(--muted)}
-h1,h2,h3{line-height:1.12;margin:0}h1{font-family:Georgia,serif;letter-spacing:-.04em;font-size:clamp(2.15rem,7vw,4.8rem)} h2{font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.025em;margin-bottom:15px} h3{font-size:1.1rem} section{margin-top:36px}
+h1,h2,h3{line-height:1.12;margin:0}h1{font-family:Georgia,serif;letter-spacing:-.04em;font-size:clamp(1rem,min(7vw,var(--name-fit)),4rem);text-wrap:balance;word-break:normal;overflow-wrap:break-word} h2{font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.025em;margin-bottom:15px} h3{font-size:1.1rem} section{margin-top:36px}
 p{white-space:pre-wrap;margin:12px 0 0;max-width:72ch}.sub{font-size:.88rem;color:var(--muted);margin-top:7px} a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px;} a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .tags,.links{list-style:none;padding:0;display:flex;gap:8px 12px;flex-wrap:wrap;margin:0}.tags li{background:var(--panel);border:1px solid var(--line);padding:3px 11px;border-radius:99px}.links a{padding:5px 0;display:inline-block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.stack{display:grid;gap:12px}article{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:13px;min-width:0}article a{display:inline-block;margin-top:12px;margin-inline-end:16px}
@@ -147,8 +159,8 @@ p{white-space:pre-wrap;margin:12px 0 0;max-width:72ch}.sub{font-size:.88rem;colo
 @media print{main{max-width:none;padding:0}body,article{background:white!important;color:black!important}article{break-inside:avoid}.hero{padding:16px 0}section{margin-top:24px}.role,.sub,.location,.eyebrow,a{color:#333!important}}
 </style></head>
 <body><main>
-<header class="hero"><div><p class="eyebrow">Portfolio</p><h1>${name}</h1><p class="role">${role}</p>${p.location.trim() ? `<p class="location">${escape(p.location.trim())}</p>` : ''}</div>${p.profileImage ? `<img src="${escape(p.profileImage)}" alt="" width="128" height="128">` : ''}</header>
-${section('about', 'About', p.about.trim() ? `<p>${escape(p.about.trim())}</p>` : '')}
+<header class="hero"><div><p class="eyebrow">Portfolio</p><h1 style="--name-fit:${nameFit}cqi">${name}</h1><p class="role">${role}</p>${p.location.trim() ? `<p class="location">${escape(p.location.trim())}</p>` : ''}</div>${p.profileImage ? `<img src="${escape(p.profileImage)}" alt="" width="128" height="128">` : ''}</header>
+${section('about', 'About', about)}
 ${section('skills', 'Skills', skills.length ? `<ul class="tags">${skills.map(skill => `<li>${escape(skill)}</li>`).join('')}</ul>` : '')}
 ${section('projects', 'Selected projects', projects ? `<div class="grid">${projects}</div>` : '')}
 ${section('experience', 'Experience', experience ? `<div class="stack">${experience}</div>` : '')}
