@@ -77,7 +77,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     setPhotoLoading(false);
     setPhotoError('');
     replace(cleanPortfolio(samplePortfolio));
-    setNotice('Sample loaded. Replace any field with your own details.');
+    setNotice('Fictional sample loaded. Replace the example details with your own.');
   }
 
   function resetAll() {
@@ -123,8 +123,8 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       <div className="editor" aria-label="Portfolio details">
         <Section number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
           <div className="field-row">
-            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Alex Rivera" autoComplete="name" />
-            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Frontend Engineer" autoComplete="organization-title" />
+            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder={samplePortfolio.name} autoComplete="name" />
+            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder={samplePortfolio.role} autoComplete="organization-title" />
           </div>
           <Field label="About" value={data.about} onChange={value => set('about', value)} max={PORTFOLIO_FIELD_LIMITS.about} area placeholder="Tell visitors what you do and what you enjoy building." />
           <Field label="Location" value={data.location} onChange={value => set('location', value)} max={80} placeholder="City, country" />

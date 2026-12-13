@@ -5,7 +5,8 @@ import { blankPortfolio, samplePortfolio, cleanPortfolio, safePhoto, publicUrl, 
 test('builds an independent document with no external assets', () => {
   const html = renderPortfolio(samplePortfolio);
   assert.match(html, /^<!doctype html>/);
-  for (const section of ['Alex Rivera', 'About', 'Skills', 'Selected projects', 'Experience']) assert.ok(html.includes(section));
+  for (const section of ['Maya Raman', 'About', 'Skills', 'Selected projects', 'Experience', 'Inventory Console', 'Shift Planner', 'Willow Finch Studio', 'Harbor Finch Labs']) assert.ok(html.includes(section));
+  assert.match(html, /mailto:maya\.raman@example\.com/);
   assert.doesNotMatch(html, /<script|<link|https?:\/\//);
   assert.match(html, /default-src 'none'/);
 });

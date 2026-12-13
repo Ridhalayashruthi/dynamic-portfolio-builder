@@ -11,16 +11,20 @@ export const blankPortfolio = {
 };
 export const samplePortfolio = {
   ...blankPortfolio,
-  name: 'Alex Rivera',
-  role: 'Frontend Engineer & Creative Technologist',
-  about: 'I build fast, accessible interfaces that make complex information easier to use. My work brings design, code, and a curiosity for how people actually use the web together.',
-  location: 'Lisbon, Portugal',
-  skills: 'React, TypeScript, CSS, Accessibility, Testing',
+  name: 'Maya Raman',
+  role: 'Frontend Engineer',
+  about: 'I build React dashboards and self-service tools for teams that work with large amounts of data. I like turning long, repetitive tasks into clear flows that work on a phone and with a keyboard. I work with designers to test the tricky states early: slow loading, empty results, and errors.',
+  location: 'Chennai, India',
+  email: 'maya.raman@example.com',
+  skills: 'React, TypeScript, CSS, REST APIs, Accessibility, Cypress',
   projects: [
-    { title: 'Kite Studio', description: 'A design-system playground with accessible components, copyable examples, and clear documentation.', link: '' },
-    { title: 'Fieldnotes', description: 'An offline-first notebook for organizing research and sharing well-structured project notes.', link: '' },
+    { title: 'Inventory Console', description: 'Built a searchable stock table with filters saved in the URL, so warehouse staff could share the exact view they were troubleshooting. Added keyboard navigation and tests for loading, empty, and error states.', link: '' },
+    { title: 'Shift Planner', description: 'Built a mobile-friendly weekly schedule for a fictional cafe. Staff can filter by role, spot overlapping shifts, and export a CSV. The demo keeps edits in the browser so it can be tried without an account.', link: '' },
   ],
-  experience: [{ title: 'Frontend Engineer', company: 'Signal Studio', dates: '2022 – Present', description: 'Built reusable features for a customer dashboard and introduced screen-reader checks into the release workflow.' }],
+  experience: [
+    { title: 'Frontend Engineer', company: 'Willow Finch Studio', dates: 'Jan 2023 – Present', description: 'Owned the frontend for an operations dashboard. Worked with design and QA to turn rough workflows into reusable React components and added Cypress checks for filtering and CSV exports.' },
+    { title: 'Junior Web Developer', company: 'Harbor Finch Labs', dates: 'Jul 2021 – Dec 2022', description: 'Built responsive account pages, integrated REST APIs for status updates, and fixed form and keyboard issues found in QA.' },
+  ],
 };
 function string(value, length) {
   return typeof value === 'string' ? value.slice(0, length) : '';
