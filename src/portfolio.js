@@ -155,7 +155,7 @@ h1,h2,h3{line-height:1.12;margin:0}h1{font-family:Georgia,serif;letter-spacing:-
 p{white-space:pre-wrap;margin:12px 0 0;max-width:72ch}.sub{font-size:.88rem;color:var(--muted);margin-top:7px} a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px;} a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .tags,.links{list-style:none;padding:0;display:flex;gap:8px 12px;flex-wrap:wrap;margin:0}.tags li{background:var(--panel);border:1px solid var(--line);padding:3px 11px;border-radius:99px}.links a{padding:5px 0;display:inline-block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.stack{display:grid;gap:12px}article{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:13px;min-width:0}article a{display:inline-block;margin-top:12px;margin-inline-end:16px}
-@media(max-width:380px){.hero{gap:12px}.hero img{width:56px}}
+@media(max-width:440px){.hero{flex-direction:column;gap:16px}.hero>div{width:100%;flex:auto}.hero img{order:-1;width:64px}}
 @media print{main{max-width:none;padding:0}body,article{background:white!important;color:black!important}article{break-inside:avoid}.hero{padding:16px 0}section{margin-top:24px}.role,.sub,.location,.eyebrow,a{color:#333!important}}
 </style></head>
 <body><main>
