@@ -10,7 +10,7 @@ const HEADINGS = {
   skip: /^(?:education(?: and certifications)?|academic background|certifications?|licenses(?: and certifications)?|awards(?: and honours)?|honou?rs|references|interests|hobbies|languages|publications|volunteering|training|achievements|additional information|cover letter|curriculum vitae|resume|résumé|contact(?: information)?|declaration)$/i,
 };
 const EMAIL = /[A-Z0-9.!'*+_%~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/i;
-const LINK = /https?:\/\/[^\s<>\[\]()|,;]+|(?:www\.|github\.com\/|linkedin\.com\/)[a-z\d./_?%#=&+~-]+/gi;
+const LINK = /https?:\/\/[^\s<>[\]()|,;]+|(?:www\.|github\.com\/|linkedin\.com\/)[a-z\d./_?%#=&+~-]+/gi;
 const JOB = /\b(?:engineer|developer|architect|designer|technologist|analyst|scientist|manager|consultant|specialist|intern|lead|director|coordinator|writer|researcher|student|tester|recruiter|administrator|accountant|teacher|associate|strategist|officer|executive|technician|founder)\b/i;
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const DATE = new RegExp('(?:(?:' + MONTH + '\\.?\\s+|\\d{1,2}[/.-])?(?:19|20)\\d{2})\\s*(?:[-–—]|\\bto\\b)\\s*(?:(?:' + MONTH + '\\.?\\s+|\\d{1,2}[/.-])?(?:19|20)\\d{2}|present|current|now|ongoing)', 'i');
