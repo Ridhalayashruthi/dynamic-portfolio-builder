@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ResumeImport from '../features/ResumeImport.jsx';
 import { applyResume } from '../resumeImport.js';
 import { Download, Eye, Plus, Shield, Trash2 } from 'lucide-react';
-import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
+import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, getPortfolioPreview, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
 
 function Field({ label, value, onChange, placeholder, max, area = false, type = 'text', autoComplete }) {
   const props = { value, onChange: event => onChange(event.target.value), placeholder, maxLength: max, autoComplete };
@@ -30,7 +30,8 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
   const dialog = useRef(null);
   const photoRead = useRef(0);
   const latest = useRef(data);
-  const output = useMemo(() => renderPortfolio(data), [data]);
+  const preview = useMemo(() => getPortfolioPreview(data), [data]);
+  const output = useMemo(() => renderPortfolio(preview.data), [preview]);
   const ready = canExport(data);
   const set = (field, value) => {
     const next = { ...latest.current, [field]: value };
@@ -123,8 +124,8 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       <div className="editor" aria-label="Portfolio details">
         <Section number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
           <div className="field-row">
-            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder={samplePortfolio.name} autoComplete="name" />
-            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder={samplePortfolio.role} autoComplete="organization-title" />
+            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Your name" autoComplete="name" />
+            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Your professional headline" autoComplete="organization-title" />
           </div>
           <Field label="About" value={data.about} onChange={value => set('about', value)} max={PORTFOLIO_FIELD_LIMITS.about} area placeholder="Tell visitors what you do and what you enjoy building." />
           <Field label="Location" value={data.location} onChange={value => set('location', value)} max={80} placeholder="City, country" />
@@ -178,7 +179,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
 
       <aside id="live-portfolio" className="preview-pane" aria-labelledby="preview-title">
         <div className="preview-head">
-          <div><p className="eyebrow">WHAT VISITORS WILL SEE</p><h2 id="preview-title">Live preview</h2></div>
+          <div><p className="eyebrow">{preview.isSample ? 'FICTIONAL EXAMPLE' : 'WHAT VISITORS WILL SEE'}</p><h2 id="preview-title">{preview.isSample ? 'Sample preview' : 'Live preview'}</h2></div>
           <Link to="/preview" className="button button-quiet"><Eye size={16} aria-hidden="true" /> Full preview</Link>
         </div>
         <fieldset className="theme-options"><legend>Theme</legend><div className="theme-grid">
@@ -191,8 +192,9 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           <button type="button" aria-pressed={viewport === 'wide'} onClick={() => setViewport('wide')}>Wide</button>
           <button type="button" aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>Phone</button>
         </div>
-        <div className={'live-frame ' + viewport}><iframe sandbox="" title="Your live portfolio preview" srcDoc={output} /></div>
-        <p className="field-help">{ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
+        <div className={'live-frame ' + viewport}><iframe sandbox="" title={preview.isSample ? 'Sample portfolio preview' : 'Your live portfolio preview'} srcDoc={output} /></div>
+        <p className="field-help">{preview.isSample ? 'This example isn’t saved to your draft. Add your details to see your own portfolio, or choose Load sample to edit the example.' : ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
+        {!preview.isSample && <Link to="/sample" className="text-button">View sample without changing your draft</Link>}
       </aside>
     </div>
   </div>;

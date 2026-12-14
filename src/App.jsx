@@ -37,6 +37,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePortfolio data={data} update={update} reset={reset} saved={saved} />} />
         <Route path="/preview" element={<PortfolioPreview data={data} />} />
+        <Route path="/sample" element={<PortfolioPreview data={data} sampleOnly />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>

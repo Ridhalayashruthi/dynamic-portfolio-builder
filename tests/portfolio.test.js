@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankPortfolio, samplePortfolio, cleanPortfolio, safePhoto, publicUrl, contactUrl, renderPortfolio, canExport, getFilename } from '../src/portfolio.js';
+import { blankPortfolio, samplePortfolio, getPortfolioPreview, cleanPortfolio, safePhoto, publicUrl, contactUrl, renderPortfolio, canExport, getFilename } from '../src/portfolio.js';
 
 test('builds an independent document with no external assets', () => {
   const html = renderPortfolio(samplePortfolio);
@@ -40,4 +40,26 @@ test('handles blank and old drafts, validates export, and names files', () => {
   assert.equal(getFilename(draft.name), 'renee-portfolio.html');
   assert.equal(getFilename('தமிழ்'), 'my-portfolio.html');
   assert.doesNotMatch(renderPortfolio(blankPortfolio), /Selected projects|<section/);
+});
+
+test('uses the same sample on a blank editor and its full preview without creating a draft', () => {
+  const blank = cleanPortfolio({});
+  const preview = getPortfolioPreview(blank);
+  assert.equal(preview.isSample, true);
+  assert.equal(renderPortfolio(preview.data), renderPortfolio(samplePortfolio));
+  assert.equal(blank.name, '');
+  assert.equal(canExport(blank), false);
+  const restyled = getPortfolioPreview({ ...blank, theme: 'minimal' });
+  assert.equal(restyled.data.name, samplePortfolio.name);
+  assert.equal(restyled.data.theme, 'minimal');
+  assert.equal(samplePortfolio.theme, 'editorial');
+});
+
+test('shows any real draft content and lets users visit the example without modifying it', () => {
+  const draft = cleanPortfolio({ name: 'Existing draft', theme: 'studio', projects: [{ title: 'My project' }] });
+  assert.deepEqual(getPortfolioPreview(draft), { data: draft, isSample: false });
+  assert.equal(getPortfolioPreview(draft, true).data, samplePortfolio);
+  assert.equal(draft.name, 'Existing draft');
+  assert.equal(draft.theme, 'studio');
+  assert.equal(getPortfolioPreview({ projects: [{ description: 'Work in progress' }] }).isSample, false);
 });
