@@ -4,15 +4,19 @@ Create and preview a personal portfolio and download it as a single HTML file. T
 
 ## Run locally
 
-Requires Node 22.12+ or 24.
+Requires Node 22.13+ or 24.
 
 ```sh
 npm ci
 npm run dev
 npm run lint
 npm run build
-node --test tests/portfolio.test.js
+node --test tests/*.test.js
 ```
+
+## Import a resume
+
+Choose **Upload resume** in the Builder to read a text-based PDF (maximum 15 pages), DOCX, or TXT file up to 8 MB. The file is processed in the browser, not uploaded to a server. Review the suggested fields before applying them. **Fill empty fields** keeps existing values; **Replace matching fields** changes only the fields listed in the review. Text extraction is best effort; use a simple layout with clear headings. Scanned and password-protected PDFs are not supported.
 
 ## Use the builder
 

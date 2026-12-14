@@ -20,7 +20,7 @@ export default function Home() {
       </section>
       <section className="demo" aria-label="Example portfolio">
         <div className="demo-top"><span className="demo-dots" aria-hidden="true"><i/><i/><i/></span><span>Example portfolio · Editorial theme</span></div>
-        <iframe title="Example: Alex Rivera’s portfolio" sandbox="" srcDoc={renderPortfolio(samplePortfolio)} />
+        <iframe title={`Example portfolio: ${samplePortfolio.name}`} sandbox="" srcDoc={renderPortfolio(samplePortfolio)} />
       </section>
     </div>
     <section className="feature-grid" aria-label="What you can do">

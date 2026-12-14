@@ -5,7 +5,8 @@ import { blankPortfolio, samplePortfolio, cleanPortfolio, safePhoto, publicUrl, 
 test('builds an independent document with no external assets', () => {
   const html = renderPortfolio(samplePortfolio);
   assert.match(html, /^<!doctype html>/);
-  for (const section of ['Alex Rivera', 'About', 'Skills', 'Selected projects', 'Experience']) assert.ok(html.includes(section));
+  for (const section of ['Maya Raman', 'About', 'Skills', 'Selected projects', 'Experience', 'Inventory Console', 'Shift Planner', 'Willow Finch Studio', 'Harbor Finch Labs']) assert.ok(html.includes(section));
+  assert.match(html, /mailto:maya\.raman@example\.com/);
   assert.doesNotMatch(html, /<script|<link|https?:\/\//);
   assert.match(html, /default-src 'none'/);
 });
@@ -32,7 +33,7 @@ test('normalizes safe links and rejects unsupported URLs', () => {
 test('handles blank and old drafts, validates export, and names files', () => {
   assert.equal(cleanPortfolio(null).theme, 'editorial');
   const draft = cleanPortfolio({ name: 'Renée', role: 'Engineer', projects: [{title:'Prototype'}], theme: 'missing' });
-  assert.deepEqual(draft.projects, [{title:'Prototype', description:'', link:''}]);
+  assert.deepEqual(draft.projects, [{title:'Prototype', description:'', link:'', repoLink:''}]);
   assert.deepEqual(draft.experience, []);
   assert.equal(canExport(draft), true);
   assert.equal(canExport(blankPortfolio), false);
