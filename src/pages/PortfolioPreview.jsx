@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Download } from 'lucide-react';
-import { canExport, downloadPortfolio, renderPortfolio } from '../portfolio.js';
+import { canExport, downloadPortfolio, getPortfolioPreview, renderPortfolio } from '../portfolio.js';
 
-export default function PortfolioPreview({ data }) {
-  const ready = canExport(data);
+export default function PortfolioPreview({ data, sampleOnly = false }) {
+  const preview = getPortfolioPreview(data, sampleOnly);
+  const ready = !preview.isSample && canExport(data);
   return <div className="shell standalone">
     <div className="builder-heading">
-      <div><p className="eyebrow">REVIEW YOUR WORK</p><h1>Portfolio preview</h1><p className="lede">{ready ? 'Happy with it? Download the standalone HTML file.' : 'Add your name and headline in the builder to enable download.'}</p></div>
+      <div><p className="eyebrow">{preview.isSample ? 'FICTIONAL EXAMPLE' : 'REVIEW YOUR WORK'}</p><h1>{preview.isSample ? 'Sample portfolio' : 'Portfolio preview'}</h1><p className="lede">{preview.isSample ? 'See what a finished portfolio looks like. Your draft is unchanged.' : ready ? 'Happy with it? Download the standalone HTML file.' : 'Add your name and headline in the builder to enable download.'}</p></div>
       <div className="actions">
         <Link to="/create" className="button button-secondary"><ArrowLeft size={17} aria-hidden="true" /> Back to editor</Link>
-        <button className="button button-primary" type="button" disabled={!ready} onClick={() => downloadPortfolio(data)}><Download size={17} aria-hidden="true" /> Download HTML</button>
+        {!preview.isSample && <button className="button button-primary" type="button" disabled={!ready} onClick={() => downloadPortfolio(data)}><Download size={17} aria-hidden="true" /> Download HTML</button>}
       </div>
     </div>
-    <iframe className="full-frame" title="Full portfolio preview" sandbox="" srcDoc={renderPortfolio(data)} />
+    <iframe className="full-frame" title={preview.isSample ? 'Full sample portfolio' : 'Full portfolio preview'} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={renderPortfolio(preview.data)} />
   </div>;
 }

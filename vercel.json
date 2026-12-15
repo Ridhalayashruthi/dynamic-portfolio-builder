@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/create", "destination": "/index.html" },
-    { "source": "/preview", "destination": "/index.html" }
+    { "source": "/preview", "destination": "/index.html" },
+    { "source": "/sample", "destination": "/index.html" }
   ]
 }

@@ -1,13 +1,22 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResumeImport from '../features/ResumeImport.jsx';
 import { applyResume } from '../resumeImport.js';
-import { Download, Eye, Plus, Shield, Trash2 } from 'lucide-react';
-import { canExport, cleanPortfolio, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, MAX_ENTRIES, MAX_IMAGE_SIZE, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
+import { Download, Eye, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
+import { canExport, cleanPortfolio, contactUrl, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, getPortfolioPreview, MAX_ENTRIES, MAX_IMAGE_SIZE, publicUrl, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
 
 function Field({ label, value, onChange, placeholder, max, area = false, type = 'text', autoComplete }) {
-  const props = { value, onChange: event => onChange(event.target.value), placeholder, maxLength: max, autoComplete };
-  return <label className="field"><span>{label}</span>{area ? <textarea {...props} rows={4} /> : <input {...props} type={type} />}</label>;
+  const errorId = useId();
+  const [touched, setTouched] = useState(false);
+  const validator = type === 'email' ? contactUrl : type === 'url' ? publicUrl : null;
+  const invalid = Boolean(touched && value.trim() && validator && !validator(value));
+  const props = { value, onChange: event => onChange(event.target.value), placeholder, maxLength: max, autoComplete,
+    onBlur: validator ? () => setTouched(true) : undefined,
+    'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined };
+  return <label className="field"><span>{label}</span>{area ? <textarea {...props} rows={4} /> :
+    <input {...props} type={type === 'url' ? 'text' : type} inputMode={type === 'url' ? 'url' : undefined} />}
+    {invalid && <small id={errorId} className="field-error">{type === 'email' ? 'Enter an email like name@example.com.' : 'Enter a web address like https://example.com.'} This field won’t appear in the download until corrected.</small>}
+  </label>;
 }
 
 function Section({ number, title, subtitle, children }) {
@@ -28,10 +37,20 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
   const [photoLoading, setPhotoLoading] = useState(false);
   const [viewport, setViewport] = useState('wide');
   const dialog = useRef(null);
+  const editorTarget = useRef(null);
+  const previewTarget = useRef(null);
   const photoRead = useRef(0);
   const latest = useRef(data);
-  const output = useMemo(() => renderPortfolio(data), [data]);
+  const preview = useMemo(() => getPortfolioPreview(data), [data]);
+  const output = useMemo(() => renderPortfolio(preview.data), [preview]);
   const ready = canExport(data);
+  const links = [data.website, data.github, data.linkedin, ...data.projects.flatMap(project => [project.link, project.repoLink])];
+  const invalidContacts = links.filter(value => value.trim() && !publicUrl(value)).length
+    + Number(Boolean(data.email.trim() && !contactUrl(data.email)));
+  function jumpTo(target) {
+    target.current?.scrollIntoView({ block: 'start' });
+    target.current?.focus({ preventScroll: true });
+  }
   const set = (field, value) => {
     const next = { ...latest.current, [field]: value };
     latest.current = next;
@@ -57,12 +76,20 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     setPhotoError('');
     setPhotoLoading(true);
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (revision !== photoRead.current) return;
-      setPhotoLoading(false);
       const image = safePhoto(reader.result);
-      if (image) set('profileImage', image);
-      else setPhotoError('The photo could not be embedded. Try another file.');
+      try {
+        if (!image) throw new Error('Invalid image');
+        const probe = new Image();
+        probe.src = image;
+        await probe.decode();
+        if (revision === photoRead.current) set('profileImage', image);
+      } catch {
+        if (revision === photoRead.current) setPhotoError('This image could not be opened. Choose another PNG, JPEG, or WebP photo.');
+      } finally {
+        if (revision === photoRead.current) setPhotoLoading(false);
+      }
     };
     reader.onerror = () => {
       if (revision !== photoRead.current) return;
@@ -76,7 +103,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     photoRead.current++;
     setPhotoLoading(false);
     setPhotoError('');
-    replace(cleanPortfolio(samplePortfolio));
+    replace(cleanPortfolio({ ...samplePortfolio, theme: latest.current.theme }));
     setNotice('Fictional sample loaded. Replace the example details with your own.');
   }
 
@@ -96,13 +123,16 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       <div><p className="eyebrow">YOUR WORKSPACE</p><h1>Build your portfolio</h1><p className="lede">Add what you want to share. The preview updates as you go.</p></div>
       <div className="actions">
         <button className="button button-quiet" type="button" onClick={() => hasDraft ? dialog.current.showModal() : applySample()}>Load sample</button>
-        <a className="button button-secondary jump-preview" href="#live-portfolio"><Eye size={17} aria-hidden="true" /> Jump to preview</a>
         <button className="button button-primary" type="button" disabled={!ready || photoLoading} onClick={() => { downloadPortfolio(data); setNotice('HTML download started. Open the file in any browser.'); }}><Download size={17} aria-hidden="true" /> Download HTML</button>
       </div>
     </div>
 
     <div className="draft-note"><Shield size={17} aria-hidden="true" /><span>{saved === false ? 'Browser storage is unavailable. You can still download your portfolio before leaving.' : 'Your draft stays in this browser. Only include information you want people to see in the exported page.'}</span><button type="button" className="text-button" disabled={!hasDraft} onClick={() => dialog.current.showModal()}>Draft options</button></div>
-    <p className="sr-only" role="status">{notice}</p>
+    <div className="builder-feedback">
+      {!ready && <p className="field-help">Add your name and headline to enable Download HTML.</p>}
+      {invalidContacts > 0 && <p className="field-error">{invalidContacts} {invalidContacts === 1 ? 'email or link will' : 'emails or links will'} be left out until corrected.</p>}
+      <p className={notice ? 'builder-notice' : 'sr-only'} role="status">{notice}</p>
+    </div>
     <dialog ref={dialog}>
       <h2>Replace or clear this draft?</h2>
       <p>Download your portfolio first if you want to keep the current version. These actions replace the draft in this browser.</p>
@@ -120,11 +150,11 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     }} />
 
     <div className="workspace-grid">
-      <div className="editor" aria-label="Portfolio details">
+      <div ref={editorTarget} className="editor workspace-target" tabIndex={-1} aria-label="Portfolio details">
         <Section number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
           <div className="field-row">
-            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder={samplePortfolio.name} autoComplete="name" />
-            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder={samplePortfolio.role} autoComplete="organization-title" />
+            <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Your name" autoComplete="name" />
+            <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Your professional headline" autoComplete="organization-title" />
           </div>
           <Field label="About" value={data.about} onChange={value => set('about', value)} max={PORTFOLIO_FIELD_LIMITS.about} area placeholder="Tell visitors what you do and what you enjoy building." />
           <Field label="Location" value={data.location} onChange={value => set('location', value)} max={80} placeholder="City, country" />
@@ -142,9 +172,9 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           <p className="field-help">Separate skills with commas.</p>
           <div className="field-row">
             <Field label="Email" type="email" value={data.email} onChange={value => set('email', value)} max={120} placeholder="hello@example.com" autoComplete="email" />
-            <Field label="Website URL" value={data.website} onChange={value => set('website', value)} max={500} placeholder="https://example.com" />
-            <Field label="GitHub URL" value={data.github} onChange={value => set('github', value)} max={500} placeholder="https://github.com/your-name" />
-            <Field label="LinkedIn URL" value={data.linkedin} onChange={value => set('linkedin', value)} max={500} placeholder="https://www.linkedin.com/in/your-name" />
+            <Field label="Website URL" type="url" value={data.website} onChange={value => set('website', value)} max={500} placeholder="https://example.com" />
+            <Field label="GitHub URL" type="url" value={data.github} onChange={value => set('github', value)} max={500} placeholder="https://github.com/your-name" />
+            <Field label="LinkedIn URL" type="url" value={data.linkedin} onChange={value => set('linkedin', value)} max={500} placeholder="https://www.linkedin.com/in/your-name" />
           </div>
           <p className="field-help">Only valid email and web links are included in the export.</p>
         </Section>
@@ -154,8 +184,8 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
             <legend>Project {index + 1}</legend>
             <Field label={'Project ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('projects', index, 'title', value)} max={100} placeholder="Project name" />
             <Field label={'Project ' + (index + 1) + ' description'} value={item.description} onChange={value => updateEntry('projects', index, 'description', value)} max={PROJECT_DESCRIPTION_LIMIT} area placeholder="What problem did it solve? What did you contribute?" />
-            <Field label={'Project ' + (index + 1) + ' demo or website link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
-            <Field label={'Project ' + (index + 1) + ' GitHub link'} value={item.repoLink || ''} onChange={value => updateEntry('projects', index, 'repoLink', value)} max={500} placeholder="https://github.com/your-name/repository" />
+            <Field type="url" label={'Project ' + (index + 1) + ' demo or website link'} value={item.link} onChange={value => updateEntry('projects', index, 'link', value)} max={500} placeholder="https://example.com" />
+            <Field type="url" label={'Project ' + (index + 1) + ' GitHub link'} value={item.repoLink || ''} onChange={value => updateEntry('projects', index, 'repoLink', value)} max={500} placeholder="https://github.com/your-name/repository" />
             <button className="text-button entry-remove" type="button" onClick={() => removeEntry('projects', index)}><Trash2 size={15} aria-hidden="true" /> Remove project {index + 1}</button>
           </fieldset>)}
           <button className="button button-secondary add-button" type="button" onClick={() => addEntry('projects')} disabled={data.projects.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add project</button>
@@ -176,9 +206,9 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
         </Section>
       </div>
 
-      <aside id="live-portfolio" className="preview-pane" aria-labelledby="preview-title">
+      <aside ref={previewTarget} tabIndex={-1} id="live-portfolio" className="preview-pane workspace-target" aria-labelledby="preview-title">
         <div className="preview-head">
-          <div><p className="eyebrow">WHAT VISITORS WILL SEE</p><h2 id="preview-title">Live preview</h2></div>
+          <div><p className="eyebrow">{preview.isSample ? 'FICTIONAL EXAMPLE' : 'WHAT VISITORS WILL SEE'}</p><h2 id="preview-title">{preview.isSample ? 'Sample preview' : 'Live preview'}</h2></div>
           <Link to="/preview" className="button button-quiet"><Eye size={16} aria-hidden="true" /> Full preview</Link>
         </div>
         <fieldset className="theme-options"><legend>Theme</legend><div className="theme-grid">
@@ -191,9 +221,14 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           <button type="button" aria-pressed={viewport === 'wide'} onClick={() => setViewport('wide')}>Wide</button>
           <button type="button" aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>Phone</button>
         </div>
-        <div className={'live-frame ' + viewport}><iframe sandbox="" title="Your live portfolio preview" srcDoc={output} /></div>
-        <p className="field-help">{ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
+        <div className={'live-frame ' + viewport}><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title={preview.isSample ? 'Sample portfolio preview' : 'Your live portfolio preview'} srcDoc={output} /></div>
+        <p className="field-help">{preview.isSample ? 'This example isn’t saved to your draft. Add your details to see your own portfolio, or choose Load sample to edit the example.' : ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
+        {!preview.isSample && <Link to="/sample" className="text-button">View sample without changing your draft</Link>}
       </aside>
     </div>
+    <nav className="workspace-switch" aria-label="Builder shortcuts">
+      <button className="button button-secondary" type="button" onClick={() => jumpTo(editorTarget)}><Pencil size={16} aria-hidden="true" /> Back to details</button>
+      <button className="button button-primary" type="button" onClick={() => jumpTo(previewTarget)}><Eye size={16} aria-hidden="true" /> Jump to preview</button>
+    </nav>
   </div>;
 }

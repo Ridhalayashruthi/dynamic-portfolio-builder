@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Download, Shield, SlidersHorizontal } from 'lucide-react';
-import { renderPortfolio, samplePortfolio } from '../portfolio.js';
+import { renderPortfolio, samplePortfolio, THEMES } from '../portfolio.js';
 
 const features = [
   { icon: SlidersHorizontal, title: 'Make it yours', text: 'Add your headline, skills, projects, and experience. Try three visual themes.' },
-  { icon: Shield, title: 'Keep control', text: 'Your draft is saved in this browser. No account, uploads, or public link.' },
+  { icon: Shield, title: 'Keep control', text: 'Your draft is saved in this browser. No account or public link. Resume files stay on your device.' },
   { icon: Download, title: 'Take it with you', text: 'Download one HTML file, including the design and photo. Open it offline or publish it yourself.' },
 ];
 
@@ -19,7 +19,7 @@ export default function Home() {
         <span className="hero-note"><Check size={16} aria-hidden="true" /> Free to build and download</span>
       </section>
       <section className="demo" aria-label="Example portfolio">
-        <div className="demo-top"><span className="demo-dots" aria-hidden="true"><i/><i/><i/></span><span>Example portfolio · Editorial theme</span></div>
+        <div className="demo-top"><span className="demo-dots" aria-hidden="true"><i/><i/><i/></span><span>Sample portfolio · {THEMES[samplePortfolio.theme].label} theme</span><Link to="/sample">View sample</Link></div>
         <iframe title={`Example portfolio: ${samplePortfolio.name}`} sandbox="" srcDoc={renderPortfolio(samplePortfolio)} />
       </section>
     </div>

@@ -26,6 +26,14 @@ export const samplePortfolio = {
     { title: 'Junior Web Developer', company: 'Harbor Finch Labs', dates: 'Jul 2021 – Dec 2022', description: 'Built responsive account pages, integrated REST APIs for status updates, and fixed form and keyboard issues found in QA.' },
   ],
 };
+export function getPortfolioPreview(data, sampleOnly = false) {
+  const draft = cleanPortfolio(data);
+  const hasContent = [...Object.keys(PORTFOLIO_FIELD_LIMITS), 'profileImage'].some(key => draft[key].trim())
+    || [...draft.projects, ...draft.experience].some(entry => Object.values(entry).some(value => value.trim()));
+  if (sampleOnly) return { data: samplePortfolio, isSample: true };
+  if (!hasContent) return { data: { ...samplePortfolio, theme: draft.theme }, isSample: true };
+  return { data: draft, isSample: false };
+}
 function string(value, length) {
   return typeof value === 'string' ? value.slice(0, length) : '';
 }
