@@ -9,6 +9,20 @@ export const blankPortfolio = {
   name: '', role: '', about: '', location: '', email: '', github: '', linkedin: '', website: '', skills: '',
   profileImage: '', theme: 'editorial', projects: [], experience: [],
 };
+// The pre-Maya example was saved as a regular draft, without a sample ID.
+const retiredSample = {
+  ...blankPortfolio,
+  name: 'Alex Rivera',
+  role: 'Frontend Engineer & Creative Technologist',
+  about: 'I build fast, accessible interfaces that make complex information easier to use. My work brings design, code, and a curiosity for how people actually use the web together.',
+  location: 'Lisbon, Portugal',
+  skills: 'React, TypeScript, CSS, Accessibility, Testing',
+  projects: [
+    { title: 'Kite Studio', description: 'A design-system playground with accessible components, copyable examples, and clear documentation.', link: '' },
+    { title: 'Fieldnotes', description: 'An offline-first notebook for organizing research and sharing well-structured project notes.', link: '' },
+  ],
+  experience: [{ title: 'Frontend Engineer', company: 'Signal Studio', dates: '2022 – Present', description: 'Built reusable features for a customer dashboard and introduced screen-reader checks into the release workflow.' }],
+};
 export const samplePortfolio = {
   ...blankPortfolio,
   name: 'Maya Raman',
@@ -71,7 +85,13 @@ export function cleanPortfolio(value) {
 export function loadDraft() {
   try {
     const raw = window.localStorage.getItem(KEY) ?? window.localStorage.getItem(LEGACY_KEY);
-    return raw ? cleanPortfolio(JSON.parse(raw)) : { ...blankPortfolio };
+    if (!raw) return { ...blankPortfolio };
+    const draft = cleanPortfolio(JSON.parse(raw));
+    // Compare every content field, not just the name. A changed draft belongs to the user.
+    const original = cleanPortfolio({ ...retiredSample, theme: draft.theme });
+    return JSON.stringify(draft) === JSON.stringify(original)
+      ? cleanPortfolio({ ...samplePortfolio, theme: draft.theme })
+      : draft;
   } catch {
     return { ...blankPortfolio };
   }

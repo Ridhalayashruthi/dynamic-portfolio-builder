@@ -1,0 +1,33 @@
+{
+    "name": "Alex Rivera",
+    "role": "Frontend Engineer & Creative Technologist",
+    "about": "I build fast, accessible interfaces that make complex information easier to use. My work brings design, code, and a curiosity for how people actually use the web together.",
+    "location": "Lisbon, Portugal",
+    "email": "",
+    "github": "",
+    "linkedin": "",
+    "website": "",
+    "skills": "React, TypeScript, CSS, Accessibility, Testing",
+    "profileImage": "",
+    "theme": "minimal",
+    "projects": [
+        {
+            "title": "Kite Studio",
+            "description": "A design-system playground with accessible components, copyable examples, and clear documentation.",
+            "link": ""
+        },
+        {
+            "title": "Fieldnotes",
+            "description": "An offline-first notebook for organizing research and sharing well-structured project notes.",
+            "link": ""
+        }
+    ],
+    "experience": [
+        {
+            "title": "Frontend Engineer",
+            "company": "Signal Studio",
+            "dates": "2022 \u2013 Present",
+            "description": "Built reusable features for a customer dashboard and introduced screen-reader checks into the release workflow."
+        }
+    ]
+}
