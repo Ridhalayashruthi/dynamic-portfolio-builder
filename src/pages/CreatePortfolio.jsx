@@ -127,7 +127,17 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       </div>
     </div>
 
-    <div className="draft-note"><Shield size={17} aria-hidden="true" /><span>{saved === false ? 'Browser storage is unavailable. You can still download your portfolio before leaving.' : 'Your draft stays in this browser. Only include information you want people to see in the exported page.'}</span><button type="button" className="text-button" disabled={!hasDraft} onClick={() => dialog.current.showModal()}>Draft options</button></div>
+    <div className="draft-note">
+      <Shield size={17} aria-hidden="true" />
+      <div className="draft-note-copy">
+        <p role="status"><strong>{saved === false ? 'This browser couldn’t save your latest changes.' : 'Your draft is saved automatically in this browser.'}</strong>{' '}
+          {saved === false ? 'Download your portfolio before leaving to keep a copy.' : 'It’ll be here when you return using the same browser.'}
+        </p>
+        <p>Your text and files are processed on your device. The Builder doesn’t upload or share them. Page visits may be logged separately.</p>
+        <p>Anyone you share your downloaded portfolio with can see what you include in it.</p>
+      </div>
+      <button type="button" className="text-button" disabled={!hasDraft} onClick={() => dialog.current.showModal()}>Draft options</button>
+    </div>
     <div className="builder-feedback">
       {!ready && <p className="field-help">Add your name and headline to enable Download HTML.</p>}
       {invalidContacts > 0 && <p className="field-error">{invalidContacts} {invalidContacts === 1 ? 'email or link will' : 'emails or links will'} be left out until corrected.</p>}
