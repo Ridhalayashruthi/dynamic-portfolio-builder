@@ -13,6 +13,6 @@ export default function PortfolioPreview({ data, sampleOnly = false }) {
         {!preview.isSample && <button className="button button-primary" type="button" disabled={!ready} onClick={() => downloadPortfolio(data)}><Download size={17} aria-hidden="true" /> Download HTML</button>}
       </div>
     </div>
-    <iframe className="full-frame" title={preview.isSample ? 'Full sample portfolio' : 'Full portfolio preview'} sandbox="" srcDoc={renderPortfolio(preview.data)} />
+    <iframe className="full-frame" title={preview.isSample ? 'Full sample portfolio' : 'Full portfolio preview'} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={renderPortfolio(preview.data)} />
   </div>;
 }
