@@ -208,7 +208,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
 
       <aside ref={previewTarget} tabIndex={-1} id="live-portfolio" className="preview-pane workspace-target" aria-labelledby="preview-title">
         <div className="preview-head">
-          <div><p className="eyebrow">{preview.isSample ? 'FICTIONAL EXAMPLE' : 'WHAT VISITORS WILL SEE'}</p><h2 id="preview-title">{preview.isSample ? 'Sample preview' : 'Live preview'}</h2></div>
+          <div><p className="eyebrow">{preview.isSample ? 'FICTIONAL EXAMPLE' : 'WHAT VISITORS WILL SEE'}</p><h2 id="preview-title">{preview.isSample ? 'Sample preview' : 'Your draft preview'}</h2></div>
           <Link to="/preview" className="button button-quiet"><Eye size={16} aria-hidden="true" /> Full preview</Link>
         </div>
         <fieldset className="theme-options"><legend>Theme</legend><div className="theme-grid">
@@ -223,7 +223,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
         </div>
         <div className={'live-frame ' + viewport}><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title={preview.isSample ? 'Sample portfolio preview' : 'Your live portfolio preview'} srcDoc={output} /></div>
         <p className="field-help">{preview.isSample ? 'This example isn’t saved to your draft. Add your details to see your own portfolio, or choose Load sample to edit the example.' : ready ? 'Download one standalone HTML file. Opening it does not require this builder.' : 'Add your name and headline to enable download.'}</p>
-        {!preview.isSample && <Link to="/sample" className="text-button">View sample without changing your draft</Link>}
+        {!preview.isSample && <Link to="/sample" className="text-button">View the {samplePortfolio.name} sample (keeps your draft)</Link>}
       </aside>
     </div>
     <nav className="workspace-switch" aria-label="Builder shortcuts">

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankPortfolio, samplePortfolio, getPortfolioPreview, cleanPortfolio, safePhoto, publicUrl, contactUrl, renderPortfolio, canExport, getFilename } from '../src/portfolio.js';
+import { readFileSync } from 'node:fs';
+import { blankPortfolio, samplePortfolio, getPortfolioPreview, cleanPortfolio, loadDraft, safePhoto, publicUrl, contactUrl, renderPortfolio, canExport, getFilename } from '../src/portfolio.js';
 
 test('builds an independent document with no external assets', () => {
   const html = renderPortfolio(samplePortfolio);
@@ -62,4 +63,40 @@ test('shows any real draft content and lets users visit the example without modi
   assert.equal(draft.name, 'Existing draft');
   assert.equal(draft.theme, 'studio');
   assert.equal(getPortfolioPreview({ projects: [{ description: 'Work in progress' }] }).isSample, false);
+});
+
+test('upgrades only the untouched original sample, preserving theme and leaving storage alone', () => {
+  const raw = readFileSync(new URL('./fixtures/retired-sample.json', import.meta.url), 'utf8');
+  const old = JSON.parse(raw);
+  const previousWindow = globalThis.window;
+  const persisted = new Map();
+  globalThis.window = { localStorage: {
+    getItem: key => persisted.get(key) ?? null,
+    setItem: () => assert.fail('Reading the draft must not write to storage'),
+    removeItem: () => assert.fail('Reading the draft must not remove storage'),
+  } };
+  try {
+    for (const key of ['portfolio-builder-draft-v1', 'portfolioData']) {
+      persisted.clear();
+      persisted.set(key, raw);
+      assert.deepEqual(loadDraft(), cleanPortfolio({ ...samplePortfolio, theme: 'minimal' }));
+      assert.equal(persisted.get(key), raw);
+    }
+    for (const draft of [
+      { ...old, name: 'My name' },
+      { ...old, about: 'My own summary' },
+      { ...old, website: 'https://example.org' },
+      { ...old, projects: [{ ...old.projects[0], repoLink: 'https://example.org' }, old.projects[1]] },
+      { ...old, experience: [{ ...old.experience[0], description: 'My own experience' }] },
+      { ...old, profileImage: 'data:image/png;base64,YQ==' },
+      { ...blankPortfolio, name: 'Alex Rivera', role: 'Developer' },
+    ]) {
+      persisted.clear();
+      persisted.set('portfolio-builder-draft-v1', JSON.stringify(draft));
+      assert.deepEqual(loadDraft(), cleanPortfolio(draft));
+    }
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
 });
