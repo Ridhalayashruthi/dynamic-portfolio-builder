@@ -37,6 +37,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
   const [photoLoading, setPhotoLoading] = useState(false);
   const [viewport, setViewport] = useState('wide');
   const dialog = useRef(null);
+  const privacyDialog = useRef(null);
   const editorTarget = useRef(null);
   const previewTarget = useRef(null);
   const photoRead = useRef(0);
@@ -127,17 +128,22 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       </div>
     </div>
 
-    <div className="draft-note">
-      <Shield size={17} aria-hidden="true" />
-      <div className="draft-note-copy">
-        <p role="status"><strong>{saved === false ? 'This browser couldn’t save your latest changes.' : 'Your draft is saved automatically in this browser.'}</strong>{' '}
-          {saved === false ? 'Download your portfolio before leaving to keep a copy.' : 'It’ll be here when you return using the same browser.'}
-        </p>
-        <p>Your text and files are processed on your device. The Builder doesn’t upload or share them. Page visits may be logged separately.</p>
-        <p>Anyone you share your downloaded portfolio with can see what you include in it.</p>
-      </div>
+    <div className="draft-toolbar">
+      <button type="button" className="privacy-button" aria-haspopup="dialog" onClick={() => privacyDialog.current.showModal()}>
+        <Shield size={16} aria-hidden="true" /> Privacy &amp; autosave
+      </button>
       <button type="button" className="text-button" disabled={!hasDraft} onClick={() => dialog.current.showModal()}>Draft options</button>
     </div>
+    {saved === false && <p className="draft-save-warning" role="status"><strong>This browser couldn’t save your latest changes.</strong> Download your portfolio before leaving to keep a copy.</p>}
+    <dialog ref={privacyDialog} className="privacy-dialog" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy &amp; autosave</h2>
+      <p><strong>Your draft saves automatically in this browser when browser storage is available.</strong> It’ll be here when you return using the same browser.</p>
+      <p>Your text and files are processed on your device. The Builder doesn’t upload or share them. Page visits may be logged separately.</p>
+      <p>Anyone you share your downloaded portfolio with can see what you include in it.</p>
+      <form method="dialog" className="actions">
+        <button type="submit" className="button button-quiet" autoFocus>Close</button>
+      </form>
+    </dialog>
     <div className="builder-feedback">
       {!ready && <p className="field-help">Add your name and headline to enable Download HTML.</p>}
       {invalidContacts > 0 && <p className="field-error">{invalidContacts} {invalidContacts === 1 ? 'email or link will' : 'emails or links will'} be left out until corrected.</p>}
