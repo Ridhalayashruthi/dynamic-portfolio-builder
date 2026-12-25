@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResumeImport from '../features/ResumeImport.jsx';
+import PortfolioShare from '../features/PortfolioShare.jsx';
 import { applyResume } from '../resumeImport.js';
 import { Download, Eye, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { canExport, cleanPortfolio, contactUrl, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, getPortfolioPreview, MAX_ENTRIES, MAX_IMAGE_SIZE, publicUrl, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
@@ -124,6 +125,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       <div><p className="eyebrow">YOUR WORKSPACE</p><h1>Build your portfolio</h1><p className="lede">Add what you want to share. The preview updates as you go.</p></div>
       <div className="actions">
         <button className="button button-quiet" type="button" onClick={() => hasDraft ? dialog.current.showModal() : applySample()}>Load sample</button>
+        <PortfolioShare data={data} disabled={!ready || photoLoading} />
         <button className="button button-primary" type="button" disabled={!ready || photoLoading} onClick={() => { downloadPortfolio(data); setNotice('HTML download started. Open the file in any browser.'); }}><Download size={17} aria-hidden="true" /> Download HTML</button>
       </div>
     </div>
@@ -138,14 +140,14 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
     <dialog ref={privacyDialog} className="privacy-dialog" aria-labelledby="privacy-title">
       <h2 id="privacy-title">Privacy &amp; autosave</h2>
       <p><strong>Your draft saves automatically in this browser when browser storage is available.</strong> It’ll be here when you return using the same browser.</p>
-      <p>Your text and files are processed on your device. The Builder doesn’t upload or share them. Page visits may be logged separately.</p>
-      <p>Anyone you share your downloaded portfolio with can see what you include in it.</p>
+      <p>Your text and files are processed on your device. The Builder doesn’t upload them. Page visits may be logged separately.</p>
+      <p>Anyone you share your downloaded portfolio or snapshot link with can see its included information. Snapshot links contain the portfolio details and can be forwarded.</p>
       <form method="dialog" className="actions">
         <button type="submit" className="button button-quiet" autoFocus>Close</button>
       </form>
     </dialog>
     <div className="builder-feedback">
-      {!ready && <p className="field-help">Add your name and headline to enable Download HTML.</p>}
+      {!ready && <p className="field-help">Add your name and headline to enable sharing and Download HTML.</p>}
       {invalidContacts > 0 && <p className="field-error">{invalidContacts} {invalidContacts === 1 ? 'email or link will' : 'emails or links will'} be left out until corrected.</p>}
       <p className={notice ? 'builder-notice' : 'sr-only'} role="status">{notice}</p>
     </div>

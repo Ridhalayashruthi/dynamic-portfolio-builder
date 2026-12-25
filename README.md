@@ -22,10 +22,10 @@ Choose **Upload resume** in the Builder to read a text-based PDF (maximum 15 pag
 
 1. Open the builder, then fill in your name and professional headline. Add optional profile details, skills, links, projects, or experience.
 2. Choose a theme and check the live preview in Wide or Phone mode. Use Full preview to look at the page without the editor.
-3. Download HTML. Open the downloaded file in a browser, attach it, or publish it yourself. This project does not create a public link or publish your details.
+3. Download HTML. Open the downloaded file in a browser, attach it, or publish it yourself. Choose Share portfolio to generate a read-only snapshot link, with the details encoded in the URL fragment rather than stored on a server. Anyone with that link can view or forward it, and old links cannot be revoked. Very large portfolios, especially with photos, should use HTML export and optional static hosting instead.
 
 Drafts are stored in the current browser, not in an account or on a server. Existing drafts created with the earlier version can be reopened where site origin and local browser storage match. Draft options lets you clear the draft or replace it with a fictional example. If storage is restricted, editing and downloading still work during the current session.
 
 Only valid HTTP(S) and email links are rendered. The optional photo is embedded; fonts and styling need no network access. The preview is sandboxed and does not open external links. In the downloaded file, following a web link still needs an internet connection. Only include details you want to share when you export.
 
-The Vite production output is in `dist/`. On other static hosts, configure SPA fallbacks for `/create` and `/preview` (Vercel rewrites are included).
+The Vite production output is in `dist/`. On other static hosts, configure SPA fallbacks for `/create`, `/preview`, `/sample` and `/share` (Vercel rewrites are included).

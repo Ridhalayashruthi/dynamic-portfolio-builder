@@ -5,9 +5,10 @@ import './styles/App.css';
 import Home from './pages/Home.jsx';
 import CreatePortfolio from './pages/CreatePortfolio.jsx';
 import PortfolioPreview from './pages/PortfolioPreview.jsx';
+import SharedPortfolio from './pages/SharedPortfolio.jsx';
 import { blankPortfolio, clearDraft, loadDraft, saveDraft } from './portfolio.js';
 
-function App() {
+function Workspace() {
   const [data, setData] = useState(loadDraft);
   const [saved, setSaved] = useState(null);
 
@@ -21,7 +22,7 @@ function App() {
     setSaved(clearDraft() ? null : false);
   }
 
-  return <BrowserRouter>
+  return <>
     <a className="skip-link" href="#workspace">Skip to content</a>
     <header className="site-header">
       <div className="shell site-header-inner">
@@ -41,6 +42,13 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </main>
-  </BrowserRouter>;
+  </>;
+}
+
+function App() {
+  return <BrowserRouter><Routes>
+    <Route path="/share" element={<main id="workspace"><SharedPortfolio /></main>} />
+    <Route path="*" element={<Workspace />} />
+  </Routes></BrowserRouter>;
 }
 export default App;
