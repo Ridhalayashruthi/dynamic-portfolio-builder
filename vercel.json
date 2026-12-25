@@ -1,7 +1,35 @@
 {
   "rewrites": [
-    { "source": "/create", "destination": "/index.html" },
-    { "source": "/preview", "destination": "/index.html" },
-    { "source": "/sample", "destination": "/index.html" }
+    {
+      "source": "/create",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/preview",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sample",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/share",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/share",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
   ]
 }
