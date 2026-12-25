@@ -1,13 +1,13 @@
 import { gzipSync } from 'fflate';
-import { canExport, cleanPortfolio, contactUrl, publicUrl } from './portfolio.js';
+import { canExport, contactUrl, publicUrl } from './portfolio.js';
+import { privateVariant } from './launchCheck.js';
 
 export const MAX_SHARE_URL_LENGTH = 8000;
 const MAX_SNAPSHOT_BYTES = 2_500_000;
 const PREFIX = '#p1.';
 
-function snapshotForShare(value, includePhoto) {
-  const data = cleanPortfolio(value);
-  if (!includePhoto) data.profileImage = '';
+function snapshotForShare(value, options) {
+  const data = privateVariant(value, options);
   // Do not encode invalid or unused fields that the published portfolio hides.
   data.email = contactUrl(data.email) ? data.email.trim() : '';
   for (const key of ['github', 'linkedin', 'website']) data[key] = publicUrl(data[key]);
@@ -18,8 +18,8 @@ function snapshotForShare(value, includePhoto) {
   return data;
 }
 
-export function createShareUrl(value, origin, { includePhoto = true } = {}) {
-  const data = snapshotForShare(value, includePhoto);
+export function createShareUrl(value, origin, options = {}) {
+  const data = snapshotForShare(value, options);
   if (!canExport(data)) throw new Error('Add your name and professional headline first.');
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   if (bytes.length > MAX_SNAPSHOT_BYTES) throw new Error('This portfolio is too large for a share link.');
@@ -57,7 +57,7 @@ export async function readShareHash(hash) {
   } finally {
     reader.releaseLock();
   }
-  const data = snapshotForShare(JSON.parse(json), true);
+  const data = snapshotForShare(JSON.parse(json), {});
   if (!canExport(data)) throw new Error('Portfolio link is incomplete.');
   return data;
 }

@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResumeImport from '../features/ResumeImport.jsx';
 import PortfolioShare from '../features/PortfolioShare.jsx';
+import LaunchCheck from '../features/LaunchCheck.jsx';
 import { applyResume } from '../resumeImport.js';
 import { Download, Eye, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { canExport, cleanPortfolio, contactUrl, downloadPortfolio, IMAGE_TYPES, EXPERIENCE_DESCRIPTION_LIMIT, PORTFOLIO_FIELD_LIMITS, PROJECT_DESCRIPTION_LIMIT, getPortfolioPreview, MAX_ENTRIES, MAX_IMAGE_SIZE, publicUrl, renderPortfolio, safePhoto, samplePortfolio, THEMES } from '../portfolio.js';
@@ -20,8 +21,8 @@ function Field({ label, value, onChange, placeholder, max, area = false, type = 
   </label>;
 }
 
-function Section({ number, title, subtitle, children }) {
-  return <section className="editor-section">
+function Section({ number, title, subtitle, children, id }) {
+  return <section className="editor-section workspace-target" id={id} tabIndex={-1}>
     <div className="section-head"><span className="section-index" aria-hidden="true">{number}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div>
     {children}
   </section>;
@@ -167,9 +168,10 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
       setNotice(result.fields.length ? 'Resume details added. Review and edit them before downloading.' : 'No new resume details were added.');
     }} />
 
+    <LaunchCheck data={data} onRestore={next => { photoRead.current++; setPhotoLoading(false); setPhotoError(''); replace(next); }} jump={id => { const target = document.getElementById(id); target?.scrollIntoView({block:'start'}); target?.focus({preventScroll:true}); }} />
     <div className="workspace-grid">
       <div ref={editorTarget} className="editor workspace-target" tabIndex={-1} aria-label="Portfolio details">
-        <Section number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
+        <Section id="profile" number="01" title="Profile" subtitle="Name and headline are needed to download. Everything else is optional.">
           <div className="field-row">
             <Field label="Full name (required)" value={data.name} onChange={value => set('name', value)} max={80} placeholder="Your name" autoComplete="name" />
             <Field label="Professional headline (required)" value={data.role} onChange={value => set('role', value)} max={110} placeholder="Your professional headline" autoComplete="organization-title" />
@@ -185,7 +187,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           {photoError && <p role="alert" className="field-error">{photoError}</p>}
         </Section>
 
-        <Section number="02" title="Skills & links" subtitle="Only non-empty sections show on your portfolio.">
+        <Section id="skills" number="02" title="Skills & links" subtitle="Only non-empty sections show on your portfolio.">
           <Field label="Skills" value={data.skills} onChange={value => set('skills', value)} max={PORTFOLIO_FIELD_LIMITS.skills} placeholder="React, Accessibility, Figma" />
           <p className="field-help">Separate skills with commas.</p>
           <div className="field-row">
@@ -197,7 +199,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           <p className="field-help">Only valid email and web links are included in the export.</p>
         </Section>
 
-        <Section number="03" title="Projects" subtitle="Show what you built and why it mattered.">
+        <Section id="projects" number="03" title="Projects" subtitle="Show what you built and why it mattered.">
           {data.projects.map((item, index) => <fieldset className="entry" key={index}>
             <legend>Project {index + 1}</legend>
             <Field label={'Project ' + (index + 1) + ' title'} value={item.title} onChange={value => updateEntry('projects', index, 'title', value)} max={100} placeholder="Project name" />
@@ -209,7 +211,7 @@ export default function CreatePortfolio({ data, update, reset, saved }) {
           <button className="button button-secondary add-button" type="button" onClick={() => addEntry('projects')} disabled={data.projects.length >= MAX_ENTRIES}><Plus size={17} aria-hidden="true" /> Add project</button>
         </Section>
 
-        <Section number="04" title="Experience" subtitle="Include roles, internships, or volunteer work.">
+        <Section id="experience" number="04" title="Experience" subtitle="Include roles, internships, or volunteer work.">
           {data.experience.map((item, index) => <fieldset className="entry" key={index}>
             <legend>Role {index + 1}</legend>
             <div className="field-row">

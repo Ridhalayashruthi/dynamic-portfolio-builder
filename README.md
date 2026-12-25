@@ -29,3 +29,9 @@ Drafts are stored in the current browser, not in an account or on a server. Exis
 Only valid HTTP(S) and email links are rendered. The optional photo is embedded; fonts and styling need no network access. The preview is sandboxed and does not open external links. In the downloaded file, following a web link still needs an internet connection. Only include details you want to share when you export.
 
 The Vite production output is in `dist/`. On other static hosts, configure SPA fallbacks for `/create`, `/preview`, `/sample` and `/share` (Vercel rewrites are included).
+
+## Before sharing
+
+Ready to share? offers an optional checklist of missing information and malformed links, with shortcuts into the relevant editor sections. This is a format and content check, not a verification of website availability, credentials or accuracy.
+
+Keep an editable copy saves a versioned JSON backup locally; restore validates the file and asks before replacing the draft. Backup files contain personal details in plaintext and are not intended for sharing. Share-link privacy switches can exclude profile email, location or photo without altering the editable draft. Review other text for personal information before sharing.
