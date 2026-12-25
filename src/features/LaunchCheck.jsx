@@ -41,7 +41,7 @@ export default function LaunchCheck({ data, onRestore, jump }) {
 
   return <section className="launch-check" aria-labelledby="launch-check-title">
     <details>
-      <summary><span><CheckCircle size={19} aria-hidden="true" /> <strong id="launch-check-title">Ready to share?</strong></span><span className="launch-badge">{required ? required + ' to check' : optional ? optional + ' suggestions' : 'Checks passed'}</span></summary>
+      <summary><span><CheckCircle size={19} aria-hidden="true" /> <strong id="launch-check-title">Ready to share?</strong></span><span className="launch-badge">{required ? required + ' to check' : optional ? optional + (optional === 1 ? ' suggestion' : ' suggestions') : 'Checks passed'}</span></summary>
       <p>Review these before sending your portfolio. Optional details are not requirements.</p>
       <ul className="launch-list">{checks.map(c => <li key={c.title}>
         <span className={'launch-state ' + c.status}>{c.status === 'ready' ? '✓' : c.status === 'required' ? '!' : '○'}</span>
