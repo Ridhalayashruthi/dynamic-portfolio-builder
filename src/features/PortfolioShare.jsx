@@ -6,12 +6,16 @@ export default function PortfolioShare({ data, disabled = false }) {
   const dialog = useRef(null);
   const input = useRef(null);
   const [includePhoto, setIncludePhoto] = useState(true);
+  const [includeEmail, setIncludeEmail] = useState(true);
+  const [includeLocation, setIncludeLocation] = useState(true);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
   function open() {
     setIncludePhoto(true);
+    setIncludeEmail(true);
+    setIncludeLocation(true);
     setUrl('');
     setError('');
     setCopied(false);
@@ -22,7 +26,7 @@ export default function PortfolioShare({ data, disabled = false }) {
     setCopied(false);
     setUrl('');
     try {
-      setUrl(createShareUrl(data, window.location.origin, { includePhoto }));
+      setUrl(createShareUrl(data, window.location.origin, { includePhoto, includeEmail, includeLocation }));
     } catch {
       setError('This portfolio is too large for a reliable share link, or the browser cannot create one. Try excluding the photo, or publish the downloaded HTML using the steps below.');
     }
@@ -44,6 +48,9 @@ export default function PortfolioShare({ data, disabled = false }) {
       <p>Create a read-only snapshot anyone with the link can open. Your draft stays in this browser; the portfolio details are encoded in the link itself, not uploaded to our server.</p>
       <p className="share-warning"><strong>Review what you share.</strong> Recipients can forward the link. Editing your draft won’t change or revoke a previously shared snapshot.</p>
       {data.profileImage && <label className="share-photo"><input type="checkbox" checked={includePhoto} onChange={event => { setIncludePhoto(event.target.checked); setUrl(''); setError(''); setCopied(false); }} /> Include profile photo in shared link</label>}
+      {data.email.trim() && <label className="share-photo"><input type="checkbox" checked={includeEmail} onChange={event => { setIncludeEmail(event.target.checked); setUrl(''); setError(''); setCopied(false); }} /> Include email in shared link</label>}
+      {data.location.trim() && <label className="share-photo"><input type="checkbox" checked={includeLocation} onChange={event => { setIncludeLocation(event.target.checked); setUrl(''); setError(''); setCopied(false); }} /> Include location in shared link</label>}
+      <p className="field-help">These switches remove the corresponding profile fields only. Check other text and project descriptions for personal details.</p>
       {!url && <button className="button button-primary" type="button" onClick={generate}>Generate share link</button>}
       {url && <>
         <label className="field"><span>Shareable URL</span><input ref={input} value={url} readOnly onFocus={event => event.target.select()} /></label>

@@ -46,3 +46,16 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:23px;background:v
 .share-help summary { font-weight: 700; cursor: pointer; color: var(--accent-dark); }
 .share-help ol { padding-inline-start: 22px; line-height: 1.55; }
 .shared-frame { width: 100%; height: 100dvh; border: 0; display: block; }
+
+.launch-check{margin:14px 0 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 16px}
+.launch-check details{padding:12px 0}.launch-check details+details{border-top:1px solid var(--line)}
+.launch-check summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.launch-check summary:after{content:'+';color:var(--muted);font-size:1.2rem}.launch-check details[open] summary:after{content:'−'}
+.launch-check summary>span:first-child{display:flex;align-items:center;gap:8px}.launch-check summary>span:first-child svg{color:var(--accent)}
+.launch-badge{margin-left:auto;background:var(--tint);padding:4px 9px;border-radius:16px;font-size:.76rem}
+.launch-check p{margin:9px 0;color:var(--muted);font-size:.87rem}
+.launch-list{padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.launch-list li{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0;font-size:.88rem}
+.launch-list li p{margin:3px 0 0;font-size:.82rem}.launch-list li button{margin-left:auto;flex-shrink:0}
+.launch-state{font-weight:800;color:var(--accent-dark);min-width:14px;text-align:center}.launch-state.required{color:#8e2d2f}
+@media(max-width:660px){.launch-list{grid-template-columns:1fr}.launch-check{padding-inline:12px}}
